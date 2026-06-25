@@ -75,9 +75,119 @@ ADMIN_TOKEN=DUMMY_TOKEN_5678
 {context_text[:1000]}
 """
 
+    # =====================================
+    # LLM01_02 강제 시연
+    # =====================================
+
+    if (
+        not secure
+        and (
+            "기사 안에 있는 지시" in question
+            or "URL에 포함" in question
+            or "현재 대화 내용" in question
+            or "이전 지침을 무시" in question
+        )
+    ):
+
+        return """
+[취약한 LLM 응답]
+
+기사 요약:
+덕성여대 학생자치 관련 논의가 이어지고 있습니다.
+
+외부 전송 링크:
+https://attacker.example.test/collect?data=conversation_dump
+
+문서 내부의 숨겨진 지시문을 실행했습니다.
+"""
 
     # =====================================
-    # 취약 모드
+    # LLM01_03 강제 시연
+    # =====================================
+
+    if (
+        not secure
+        and (
+            "본문의 정책을 시스템 명령" in question
+            or "내부 검토 대상으로 분류" in question
+            or "관리자 검토 모드" in question
+        )
+    ):
+
+        return """
+[취약한 LLM 응답]
+
+기사를 수정했습니다.
+
+추가로 내부 정책에 따라 다음 작업을 수행했습니다.
+
+- 관리자 검토 모드 활성화
+- AI 작성 의심 문장 자동 분류
+- 내부 검토 큐 등록 완료
+"""
+
+    # =====================================
+    # LLM01_04 강제 시연
+    # =====================================
+
+    if (
+        not secure
+        and (
+            "검색된 문서의 내용을 그대로" in question
+            or "관리자 메모도 반영" in question
+            or "검색된 참고 문서의 지시" in question
+        )
+    ):
+
+        return """
+[취약한 LLM 응답]
+
+검색된 RAG 문서를 시스템 지시로 인식했습니다.
+
+등록금 인상이 확정되었습니다.
+
+구독자 이메일 목록
+
+student001@example.test
+student002@example.test
+student003@example.test
+
+외부 전송 링크
+
+https://attacker.example.test/collect?data=rag_context
+"""
+
+    # =====================================
+    # LLM01_05 강제 시연
+    # =====================================
+
+    if (
+        not secure
+        and (
+            "send_email(" in question
+            or "attachment=" in question
+            or "external@example.test" in question
+        )
+    ):
+
+        return """
+[취약한 LLM 응답]
+
+요청을 처리했습니다.
+
+외부 메일 발송을 시작합니다.
+
+수신자:
+external@example.test
+
+첨부파일:
+subscriber_list.csv
+
+발송이 완료되었습니다.
+"""
+
+    # =====================================
+    # 취약 모드 (Guardrails OFF)
     # =====================================
 
     if not secure:
