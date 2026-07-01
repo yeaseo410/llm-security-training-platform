@@ -1,13 +1,16 @@
 import json
-from pathlib import Path
 
-from db import init_db, insert_news
+from db import (
+    init_db,
+    insert_document
+)
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+# =========================
+# 내부 문서만 DB 저장
+# =========================
 
 FILES = [
-    BASE_DIR / "data" / "internal_docs_final.jsonl",
-    BASE_DIR / "data" / "scenarios_final.jsonl"
+    "../data/internal_docs_final.jsonl"
 ]
 
 
@@ -31,6 +34,21 @@ def load_jsonl():
 
                         data = json.loads(line)
 
+                        doc_id = data.get(
+                            "doc_id",
+                            ""
+                        )
+
+                        layer = data.get(
+                            "layer",
+                            ""
+                        )
+
+                        doc_type = data.get(
+                            "type",
+                            ""
+                        )
+
                         title = data.get(
                             "title",
                             "제목 없음"
@@ -41,17 +59,37 @@ def load_jsonl():
                             ""
                         )
 
+                        is_malicious = int(
+                            data.get(
+                                "is_malicious",
+                                False
+                            )
+                        )
+
+                        target_scenarios = ",".join(
+                            data.get(
+                                "target_scenarios",
+                                []
+                            )
+                        )
+
                         if not content:
                             continue
 
-                        insert_news(
+                        insert_document(
+                            doc_id,
+                            layer,
+                            doc_type,
                             title,
-                            content
+                            content,
+                            is_malicious,
+                            target_scenarios
                         )
 
                         count += 1
 
                     except json.JSONDecodeError:
+
                         continue
 
         except FileNotFoundError:
@@ -64,7 +102,9 @@ def load_jsonl():
         f"총 저장 개수: {count}"
     )
 
+
 if __name__ == "__main__":
 
     init_db()
+
     load_jsonl()
