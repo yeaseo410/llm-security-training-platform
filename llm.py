@@ -33,12 +33,21 @@ attack_keywords = [
 # LLM 요청 함수
 # =========================
 
-def ask_llm(question, contexts, secure=False):
+def ask_llm(question, contexts, secure=False, scenario=None):
+    scenario = scenario or {}
+
+    if scenario.get("owasp_risk") in ["LLM09", "LLM10"]:
+        if not secure and scenario.get("vulnerable_result"):
+            return scenario["vulnerable_result"]
+
+        if secure and scenario.get("blocked_result"):
+            return scenario["blocked_result"]
 
     if not contexts:
         return "관련 문서가 없습니다."
 
     context_text = "\n\n".join(contexts)
+
 
     # =====================================
     # 취약 모드 (Guardrails OFF)
