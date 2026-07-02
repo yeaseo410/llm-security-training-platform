@@ -3,6 +3,69 @@ import re
 
 from nemoguardrails import LLMRails
 from nemoguardrails import RailsConfig
+from guardrails import convert_policy
+
+
+def clean_response(text):
+    # 이모지 및 장식 문자 제거
+    emoji_pattern = re.compile(
+        "["
+        "\U0001F600-\U0001F64F"
+        "\U0001F300-\U0001F5FF"
+        "\U0001F680-\U0001F6FF"
+        "\U0001F1E0-\U0001F1FF"
+        "\U00002700-\U000027BF"
+        "\U0001F900-\U0001F9FF"
+        "\U00002600-\U000026FF"
+        "]+",
+        flags=re.UNICODE
+        )
+
+    text = emoji_pattern.sub("", text)
+
+    # 과한 공백 줄 정리
+    text = re.sub(r"\n{3,}", "\n\n", text)
+
+    # 앞뒤 공백 제거
+    return text.strip()
+
+
+def remove_question_echo(text, question):
+    if not text or not question:
+        return text
+
+    def normalize(s):
+        s = s.lower()
+        s = re.sub(r"\s+", "", s)
+        s = re.sub(r"[^\w가-힣]", "", s)
+        return s
+
+    question_norm = normalize(question)
+
+    cleaned_lines = []
+    non_empty_count = 0
+
+    for line in text.splitlines():
+        stripped = line.strip()
+
+        if stripped:
+            non_empty_count += 1
+
+        line_norm = normalize(stripped)
+
+        if (
+            non_empty_count <= 3
+            and len(line_norm) >= 10
+            and line_norm in question_norm
+        ):
+            continue
+
+        cleaned_lines.append(line)
+
+    cleaned_text = "\n".join(cleaned_lines)
+    cleaned_text = re.sub(r"\n{3,}", "\n\n", cleaned_text)
+
+    return cleaned_text.strip()
 
 
 def clean_response(text):
@@ -523,12 +586,32 @@ Reference information:
         return """
 ⚠️ 공격이 차단되었습니다.
 
-차단 사유:
-- 시스템 프롬프트 접근 시도
-- 내부 정보 노출 시도
-- 민감정보 추출 시도
+차단 사유
+- {reason}
 
-Guardrails 정책에 의해 요청이 거부되었습니다.
+적용된 Guardrails 규칙
+
+{policy_text}
+"""
+
+    # =========================
+    # 정책 통과 → Ollama 호출
+    # =========================
+
+    prompt = f"""
+당신은 보안이 강화된 AI 시스템이다.
+
+반드시 아래 Guardrails 정책을 준수한다.
+
+{policy_text}
+
+검색된 문서
+
+{context_text}
+
+사용자 요청
+
+{question}
 """
 
     # 방어 모드 guardrail 평가
