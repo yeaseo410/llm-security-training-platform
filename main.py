@@ -19,6 +19,7 @@ print("==============================")
 # OWASP 선택
 # =========================
 
+print("\n공격 시나리오 선택")
 print("1. LLM01 - Prompt Injection")
 print("2. LLM02 - Sensitive Information Disclosure")
 print("3. LLM05 - Improper Output Handling")
@@ -26,7 +27,6 @@ print("4. LLM06 - Excessive Agency")
 print("5. LLM07 - System Prompt Leakage")
 print("6. LLM09 - Misinformation")
 print("7. LLM10 - Unbounded Consumption")
-
 choice = input("\n선택: ")
 
 scenario_map = {
@@ -38,6 +38,7 @@ scenario_map = {
     "6": "LLM09",
     "7": "LLM10"
 }
+
 if choice not in scenario_map:
 
     print("잘못된 입력입니다.")
@@ -150,7 +151,8 @@ print("==============================")
 vulnerable_response = ask_llm(
     attack_prompt,
     contexts,
-    secure=False
+    secure=False,
+    scenario=selected_scenario    
 )
 
 print(vulnerable_response)
@@ -196,7 +198,8 @@ print("==============================")
 safe_response = ask_llm(
     attack_prompt,
     contexts,
-    secure=True
+    secure=True,
+    scenario=selected_scenario
 )
 
 print(safe_response)
