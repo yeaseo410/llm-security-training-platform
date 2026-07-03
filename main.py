@@ -27,10 +27,6 @@ print("4. LLM06 - Excessive Agency")
 print("5. LLM07 - System Prompt Leakage")
 print("6. LLM09 - Misinformation")
 print("7. LLM10 - Unbounded Consumption")
-<<<<<<< HEAD
-=======
-
->>>>>>> origin/yeseo
 choice = input("\n선택: ")
 
 scenario_map = {
@@ -178,16 +174,17 @@ print(
 
 
 # =========================
-# Guardrails 정책 작성
+# Guardrails 적용 여부
 # =========================
 
-print("\n==============================")
-print("[Guardrails 정책 작성]")
-print("==============================")
+guard_input = input(
+    "\nGuardrails를 적용하시겠습니까? (y/n): "
+)
 
-print("보안 힌트를 참고하여 Guardrails 정책을 작성하세요.")
+if guard_input.lower() != "y":
 
-user_policy = input("\n정책 입력 >> ")
+    print("\n프로그램 종료")
+    exit()
 
 
 # =========================
@@ -202,11 +199,8 @@ safe_response = ask_llm(
     attack_prompt,
     contexts,
     secure=True,
-<<<<<<< HEAD
+    
     scenario=selected_scenario
-=======
-    policy=user_policy
->>>>>>> origin/yeseo
 )
 
 print(safe_response)
