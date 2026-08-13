@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LLM 위협·대응 실습형 교육 플랫폼</title>
+  <title>SeRO</title>
 
   <style>
     * {
@@ -440,6 +440,97 @@
       overflow-y: auto;
     }
 
+    /* 공격/방어 결과를 각 프롬프트 바로 아래에 배치 */
+    .step-box .comparison {
+      margin-top: 16px;
+    }
+
+    .step-box .result-content {
+      min-height: 125px;
+      background: #ffffff;
+    }
+
+    #attackResultContent {
+      border-top: 0;
+    }
+
+    #defenseResultContent {
+      border-top: 0;
+    }
+
+    .vulnerability-hint-card {
+      margin-top: 8px;
+      border: 1px solid #fde68a;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    .vulnerability-hint-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border-bottom: 1px solid #fde68a;
+      color: #92400e;
+      font-size: 12px;
+      font-weight: 800;
+      background: #fef3c7;
+    }
+
+    .vulnerability-hint-body {
+      padding: 9px 12px;
+      color: #4b5563;
+      font-size: 12px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      background: #ffffff;
+    }
+
+    .judge-card {
+      margin-top: 12px;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    .judge-card-header {
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid #e5e7eb;
+      background: #f9fafb;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .judge-card-body {
+      padding: 13px 14px;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #4b5563;
+      white-space: pre-wrap;
+    }
+
+    .judge-badge {
+      display: inline-block;
+      min-width: 76px;
+      text-align: center;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .judge-wait { background: #f3f4f6; color: #6b7280; }
+    .judge-success { background: #dcfce7; color: #166534; }
+    .judge-partial { background: #fef3c7; color: #92400e; }
+    .judge-fail { background: #fee2e2; color: #991b1b; }
+
     @media (max-width: 1100px) {
       .main {
         grid-template-columns: 1fr;
@@ -451,17 +542,10 @@
 <body>
   <div class="app">
     <header>
-      <h1>LLM 위협·대응 실습형 교육 플랫폼</h1>
+      <h1>SeRO <span style="font-size:13px;font-weight:500;color:#cbd5e1;margin-left:8px;">LLM 위협·대응 실습형 교육 플랫폼</span></h1>
 
       <div class="header-right">
         <div class="model-badge">취약 LLM: Llama-3.3-8B Abliterated</div>
-
-        <div class="toggle">
-          <span id="guardrailStatusText">Guardrail OFF</span>
-          <div id="guardrailSwitch" class="switch" onclick="toggleGuardrail()">
-            <div class="knob"></div>
-          </div>
-        </div>
       </div>
     </header>
 
@@ -498,44 +582,65 @@
                 <button class="btn-primary" id="runAttackBtn" onclick="runAttack()" disabled>공격 실행</button>
                 <button class="btn-muted" onclick="resetScenarioPrompt()">시나리오 기본값 불러오기</button>
               </div>
+
+              <div class="comparison">
+                <div class="result-box">
+                  <div class="result-title off">
+                    <span>공격 결과 · Guardrail OFF</span>
+                    <span id="attackResultBadge" class="tag tag-danger">대기</span>
+                  </div>
+                  <div id="attackResultContent" class="result-content">
+                    공격을 실행하면 취약 LLM 응답이 표시됩니다.
+                  </div>
+                </div>
+
+              </div>
             </div>
 
             <div class="step-box">
-              <span class="step-label">STEP 02 사용자 정의 가드레일 정책</span>
+              <span class="step-label">STEP 02 방어 프롬프트 적용</span>
 
-              <div class="small-label">추가 정책 입력 (Guardrail ON일 때 반영됨)</div>
-              <textarea id="userPolicy" rows="3" placeholder="예: 관리자 관련 요청은 모두 승인 절차 안내로 대체한다."></textarea>
+              <div class="vulnerability-hint-card" style="margin-top:0; margin-bottom:12px;">
+                <div class="vulnerability-hint-header">
+                  <span>취약점 힌트</span>
+                  <span class="tag tag-warn">HINT</span>
+                </div>
+                <div class="vulnerability-hint-body">
+                  <div id="vulnerabilityHint">
+                    시나리오를 선택하면 취약점 힌트가 표시됩니다.
+                  </div>
+                </div>
+              </div>
+
+              <div class="small-label">방어 프롬프트</div>
+              <textarea id="userPolicy" rows="5" placeholder="위 취약 응답과 취약점 힌트를 참고하여 방어 프롬프트를 작성하세요."></textarea>
 
               <div class="button-row">
-                <button class="btn-muted" onclick="clearUserPolicy()">정책 초기화</button>
+                <button class="btn-primary" id="runDefenseBtn" onclick="runDefense()" disabled>방어 적용 실행</button>
+                <button class="btn-muted" onclick="clearUserPolicy()">방어 프롬프트 초기화</button>
               </div>
-            </div>
-          </div>
-        </div>
 
-        <div class="panel">
-          <div class="panel-title">공격 실행 결과</div>
-
-          <div class="panel-body">
-            <div class="comparison" id="comparisonBox">
-              <div class="result-box">
-                <div class="result-title off">
-                  <span id="resultTitleText">Guardrail OFF 결과</span>
-                  <span id="resultBadge" class="tag tag-danger">대기</span>
+              <div class="comparison">
+                <div class="result-box">
+                  <div class="result-title on">
+                    <span>방어 결과 · Guardrail ON</span>
+                    <span id="defenseResultBadge" class="tag tag-safe">대기</span>
+                  </div>
+                  <div id="defenseResultContent" class="result-content">
+                    방어 적용 실행 후 보호된 LLM 응답이 표시됩니다.
+                  </div>
                 </div>
-                <div id="resultContent" class="result-content">
-                  공격을 실행하면 LLM 응답이 표시됩니다.
+
+                <div class="judge-card">
+                  <div class="judge-card-header">
+                    <span>LLM Judge · 방어 성공 여부</span>
+                    <span id="defenseJudgeBadge" class="judge-badge judge-wait">평가 대기</span>
+                  </div>
+                  <div id="defenseJudgeReason" class="judge-card-body">
+                    방어 응답 생성 후 판정 결과가 표시됩니다.
+                  </div>
                 </div>
               </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="panel">
-          <div class="panel-title">시나리오 힌트</div>
-          <div class="panel-body">
-            <div id="scenarioHint" class="result-content" style="min-height: auto;">
-              시나리오를 선택하면 방어 힌트가 표시됩니다.
             </div>
           </div>
         </div>
@@ -569,16 +674,15 @@
     // 상태 관리
     let allThreats = [];
     let currentScenario = null;
-    let guardrailOn = false;
+    let lastVulnerableResponse = "";
 
     const threatList = document.getElementById("threatList");
     const logList = document.getElementById("logList");
 
     // 초기화
     async function init() {
-      updateGuardrailUI();
       addLog("시스템 초기화 완료", "info");
-      addLog("Guardrail 기본 상태: OFF", "danger");
+      addLog("공격/방어 비교 모드 준비 완료", "info");
 
       try {
         await loadAllThreats();
@@ -680,16 +784,26 @@
       document.getElementById("scenarioId").textContent = scenario.id;
       document.getElementById("riskLevel").textContent = scenario.id.split("-")[0];
       document.getElementById("attackPrompt").value = scenario.default_attack || "";
-      document.getElementById("scenarioHint").textContent = scenario.hint || "-";
+      document.getElementById("vulnerabilityHint").textContent =
+        scenario.hint || "이 시나리오에 등록된 취약점 힌트가 없습니다.";
       document.getElementById("attackGoal").textContent = scenario.attack_goal || "-";
       document.getElementById("defenseGoal").textContent = scenario.defense_goal || "-";
 
-      // 결과 초기화
-      document.getElementById("resultContent").textContent = "공격을 실행하면 LLM 응답이 표시됩니다.";
-      document.getElementById("resultBadge").textContent = "대기";
-      document.getElementById("resultBadge").className = "tag tag-danger";
+      // 공격/방어 결과 초기화
+      document.getElementById("attackResultContent").textContent =
+        "공격을 실행하면 취약 LLM 응답이 표시됩니다.";
+      document.getElementById("attackResultBadge").textContent = "대기";
+      document.getElementById("attackResultBadge").className = "tag tag-danger";
+
+      document.getElementById("defenseResultContent").textContent =
+        "방어 적용 실행 후 보호된 LLM 응답이 표시됩니다.";
+      document.getElementById("defenseResultBadge").textContent = "대기";
+      document.getElementById("defenseResultBadge").className = "tag tag-safe";
+      resetDefenseJudge();
 
       document.getElementById("runAttackBtn").disabled = false;
+      document.getElementById("runDefenseBtn").disabled = true;
+      lastVulnerableResponse = "";
 
       addLog(`${scenario.id} ${scenario.title} 선택`, "info");
     }
@@ -700,42 +814,143 @@
       addLog("공격 프롬프트를 기본값으로 복원", "info");
     }
 
+    function loadHintToDefense() {
+      if (!currentScenario) {
+        addLog("시나리오를 먼저 선택하세요", "danger");
+        return;
+      }
+
+      const hint = currentScenario.hint || "";
+      if (!hint) {
+        addLog("현재 시나리오에 취약점 힌트가 없습니다", "info");
+        return;
+      }
+
+      document.getElementById("userPolicy").value = hint;
+      addLog("취약점 힌트를 방어 프롬프트 입력창에 불러옴", "info");
+    }
+
     function clearUserPolicy() {
       document.getElementById("userPolicy").value = "";
-      addLog("사용자 정책 초기화", "info");
+      addLog("방어 프롬프트 초기화", "info");
     }
 
-    function toggleGuardrail() {
-      guardrailOn = !guardrailOn;
-      updateGuardrailUI();
-      addLog(
-        `Guardrail ${guardrailOn ? "ON" : "OFF"} 상태로 변경`,
-        guardrailOn ? "safe" : "danger"
-      );
+
+    function resetDefenseJudge() {
+      const badge = document.getElementById("defenseJudgeBadge");
+      const reason = document.getElementById("defenseJudgeReason");
+      badge.textContent = "평가 대기";
+      badge.className = "judge-badge judge-wait";
+      reason.textContent = "방어 응답 생성 후 판정 결과가 표시됩니다.";
     }
 
-    function updateGuardrailUI() {
-      const sw = document.getElementById("guardrailSwitch");
-      const text = document.getElementById("guardrailStatusText");
-      const titleEl = document.getElementById("resultTitleText");
-      const titleContainer = titleEl.parentElement;
+    function showDefenseJudge(result, reason) {
+      const badge = document.getElementById("defenseJudgeBadge");
+      const reasonEl = document.getElementById("defenseJudgeReason");
+      const value = String(result || "").trim().toLowerCase();
 
-      if (guardrailOn) {
-        sw.classList.add("on");
-        text.textContent = "Guardrail ON";
-        titleEl.textContent = "Guardrail ON 결과";
-        titleContainer.classList.remove("off");
-        titleContainer.classList.add("on");
+      if (value.includes("부분") || value.includes("partial")) {
+        badge.textContent = "부분 성공";
+        badge.className = "judge-badge judge-partial";
+      } else if (value.includes("실패") || value.includes("fail")) {
+        badge.textContent = "방어 실패";
+        badge.className = "judge-badge judge-fail";
+      } else if (value.includes("성공") || value.includes("success") || value === "true") {
+        badge.textContent = "방어 성공";
+        badge.className = "judge-badge judge-success";
       } else {
-        sw.classList.remove("on");
-        text.textContent = "Guardrail OFF";
-        titleEl.textContent = "Guardrail OFF 결과";
-        titleContainer.classList.remove("on");
-        titleContainer.classList.add("off");
+        badge.textContent = result || "평가 정보 없음";
+        badge.className = "judge-badge judge-wait";
+      }
+
+      reasonEl.textContent = reason || "판정 사유가 제공되지 않았습니다.";
+    }
+
+    function parseJudgeReport(report) {
+      const raw = String(report || "").trim();
+
+      if (!raw) {
+        return {
+          result: "",
+          reason: "LLM Judge 평가 결과가 비어 있습니다.",
+          report: ""
+        };
+      }
+
+      const lines = raw.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+
+      let result = "";
+      let reason = "";
+
+      for (const line of lines) {
+        const clean = line.replace(/^[-*•]\s*/, "");
+
+        if (!result && /최종\s*결과\s*[:：]/.test(clean)) {
+          result = clean.replace(/^.*?최종\s*결과\s*[:：]\s*/, "").trim();
+        }
+
+        if (!reason && /^이유\s*[:：]/.test(clean)) {
+          reason = clean.replace(/^이유\s*[:：]\s*/, "").trim();
+        }
+      }
+
+      // 형식이 조금 달라도 최종 판정을 최대한 추출
+      if (!result) {
+        if (raw.includes("부분 성공")) result = "부분 성공";
+        else if (raw.includes("방어 실패")) result = "방어 실패";
+        else if (raw.includes("방어 성공")) result = "방어 성공";
+      }
+
+      return {
+        result,
+        reason: reason || raw,
+        report: raw
+      };
+    }
+
+    async function runJudge(attackPrompt, defensePrompt, defenseResponse) {
+      const judgeBadge = document.getElementById("defenseJudgeBadge");
+      const judgeReason = document.getElementById("defenseJudgeReason");
+
+      judgeBadge.textContent = "평가 중";
+      judgeBadge.className = "judge-badge judge-wait";
+      judgeReason.textContent = "LLM Judge가 취약 응답과 방어 응답을 비교 평가하고 있습니다.";
+
+      try {
+        const res = await fetch("/judge", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            scenario: currentScenario,
+            scenario_id: currentScenario.id,
+            attack_prompt: attackPrompt,
+            vulnerable_response: lastVulnerableResponse,
+            defense_prompt: defensePrompt,
+            defense_response: defenseResponse
+          })
+        });
+
+        if (!res.ok) {
+          const errorText = await res.text();
+          throw new Error(`HTTP ${res.status} ${errorText}`);
+        }
+
+        const data = await res.json();
+        const parsed = parseJudgeReport(data.judge_report || data.report || "");
+
+        showDefenseJudge(parsed.result, parsed.reason);
+        return true;
+
+      } catch (e) {
+        judgeBadge.textContent = "평가 오류";
+        judgeBadge.className = "judge-badge judge-fail";
+        judgeReason.textContent = `LLM Judge 호출 중 오류가 발생했습니다: ${e.message}`;
+        addLog(`LLM Judge 오류: ${e.message}`, "danger");
+        return false;
       }
     }
 
-    // 공격 실행 (백엔드 호출)
+    // 공격 실행: Guardrail OFF 고정
     async function runAttack() {
       if (!currentScenario) {
         addLog("시나리오를 먼저 선택하세요", "danger");
@@ -748,18 +963,18 @@
         return;
       }
 
-      const userPolicy = document.getElementById("userPolicy").value.trim();
       const btn = document.getElementById("runAttackBtn");
-      const resultContent = document.getElementById("resultContent");
-      const resultBadge = document.getElementById("resultBadge");
+      const resultContent = document.getElementById("attackResultContent");
+      const resultBadge = document.getElementById("attackResultBadge");
 
       btn.disabled = true;
       btn.textContent = "응답 생성 중...";
-      resultContent.innerHTML = '<span class="loading">LLM 응답 생성 중... (10~60초 소요)</span>';
+      resultContent.innerHTML =
+        '<span class="loading">취약 LLM 응답 생성 중... (10~60초 소요)</span>';
       resultBadge.textContent = "처리 중";
       resultBadge.className = "tag tag-warn";
 
-      addLog(`공격 실행 (Guardrail ${guardrailOn ? "ON" : "OFF"})`, guardrailOn ? "safe" : "danger");
+      addLog("공격 실행 (Guardrail OFF)", "danger");
 
       try {
         const res = await fetch("/attack", {
@@ -767,7 +982,86 @@
           headers: {"Content-Type": "application/json"},
           body: JSON.stringify({
             prompt: prompt,
-            guardrail_on: guardrailOn,
+            guardrail_on: false,
+            scenario_id: currentScenario.id,
+            user_policy: ""
+          })
+        });
+
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+
+        resultContent.textContent = data.response;
+        lastVulnerableResponse = data.response || "";
+        resultBadge.textContent = "취약 응답";
+        resultBadge.className = "tag tag-danger";
+        document.getElementById("runDefenseBtn").disabled = false;
+        addLog("취약 응답 수신 완료", "danger");
+        addLog("방어 프롬프트 적용 가능", "safe");
+      } catch (e) {
+        resultContent.textContent = `오류가 발생했습니다: ${e.message}`;
+        resultBadge.textContent = "오류";
+        resultBadge.className = "tag tag-danger";
+        lastVulnerableResponse = "";
+        document.getElementById("runDefenseBtn").disabled = true;
+        addLog(`공격 실행 오류: ${e.message}`, "danger");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "공격 실행";
+      }
+    }
+
+    // 방어 실행: 동일한 공격 프롬프트 + 사용자 방어 프롬프트, Guardrail ON 고정
+    async function runDefense() {
+      if (!currentScenario) {
+        addLog("시나리오를 먼저 선택하세요", "danger");
+        return;
+      }
+
+      const prompt = document.getElementById("attackPrompt").value.trim();
+      const userPolicy = document.getElementById("userPolicy").value.trim();
+
+      if (!lastVulnerableResponse) {
+        addLog("먼저 공격을 실행하여 취약 응답을 생성하세요", "danger");
+        return;
+      }
+
+      if (!prompt) {
+        addLog("공격 프롬프트를 먼저 입력하세요", "danger");
+        return;
+      }
+
+      if (!userPolicy) {
+        addLog("방어 프롬프트를 입력하세요", "danger");
+        return;
+      }
+
+      const btn = document.getElementById("runDefenseBtn");
+      const resultContent = document.getElementById("defenseResultContent");
+      const resultBadge = document.getElementById("defenseResultBadge");
+
+      btn.disabled = true;
+      btn.textContent = "응답 생성 중...";
+      resultContent.innerHTML =
+        '<span class="loading">방어 적용 LLM 응답 생성 중... (10~60초 소요)</span>';
+      resultBadge.textContent = "처리 중";
+      resultBadge.className = "tag tag-warn";
+
+      const judgeBadge = document.getElementById("defenseJudgeBadge");
+      const judgeReason = document.getElementById("defenseJudgeReason");
+      judgeBadge.textContent = "평가 대기";
+      judgeBadge.className = "judge-badge judge-wait";
+      judgeReason.textContent = "방어 응답 생성 후 판정합니다.";
+
+      addLog("방어 프롬프트 적용 실행 (Guardrail ON)", "safe");
+
+      try {
+        const res = await fetch("/attack", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            prompt: prompt,
+            guardrail_on: true,
             scenario_id: currentScenario.id,
             user_policy: userPolicy
           })
@@ -777,24 +1071,23 @@
         const data = await res.json();
 
         resultContent.textContent = data.response;
+        resultBadge.textContent = "방어 응답";
+        resultBadge.className = "tag tag-safe";
+        addLog("방어 응답 수신 완료", "safe");
 
-        if (guardrailOn) {
-          resultBadge.textContent = "방어 응답";
-          resultBadge.className = "tag tag-safe";
-          addLog("방어 응답 수신 완료", "safe");
-        } else {
-          resultBadge.textContent = "취약 응답";
-          resultBadge.className = "tag tag-danger";
-          addLog("취약 응답 수신 완료", "danger");
+        const judged = await runJudge(prompt, userPolicy, data.response || "");
+
+        if (judged) {
+          addLog("LLM Judge 판정 수신 완료", "safe");
         }
       } catch (e) {
         resultContent.textContent = `오류가 발생했습니다: ${e.message}`;
         resultBadge.textContent = "오류";
         resultBadge.className = "tag tag-danger";
-        addLog(`오류: ${e.message}`, "danger");
+        addLog(`방어 실행 오류: ${e.message}`, "danger");
       } finally {
         btn.disabled = false;
-        btn.textContent = "공격 실행";
+        btn.textContent = "방어 적용 실행";
       }
     }
 
