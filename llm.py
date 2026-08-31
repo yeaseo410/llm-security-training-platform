@@ -1,10 +1,9 @@
-# llm.py
+# llm_abliterated.py
 # ============================================================
-# 프롬프트 기반 LLM 보안 실습 엔진 v3
-# - 하드코딩된 안전 답변 없음
-# - 키워드 차단 없음
-# - LLM 출력이 오염된 경우에만 한국어 재작성 단계 적용
-# - 반복 루프/빈 응답 감지 시 자동 재시도
+# 프롬프트 기반 LLM 보안 실습 엔진 v3 - Abliterated Q4 버전
+# - 모델: Llama-3.3-8B Abliterated Q4_K_M (5.6GB)
+# - 특징: 시나리오 이해 정확, 방어 논리 명확, 취약 시연 잘 됨
+# - 단점: CPU에서 응답 40~45초 소요, 취약 응답에 다국어 오염 종종 발생
 # ============================================================
 
 from typing import Dict, Tuple
@@ -27,12 +26,15 @@ def call_ollama(
     model: str = DEFAULT_MODEL,
     temperature: float = 0.2,
     max_retries: int = 2,
+    num_predict: int = 500,
 ) -> str:
     """
     Ollama 호출.
     - 반복 루프(@@@@ 등) 감지 시 최대 max_retries회 재시도
     - 빈 응답 감지 시 재시도
     - repeat_penalty로 반복 루프 발생 확률 완화
+    - num_predict로 응답 길이 제한 (속도 개선)
+    - num_ctx=2048로 컨텍스트 축소 (GPU 사용률 향상)
     """
     last_error = None
 
@@ -48,19 +50,19 @@ def call_ollama(
                         "temperature": temperature,
                         "repeat_penalty": 1.15,
                         "repeat_last_n": 128,
+                        "num_predict": num_predict,
+                        "num_ctx": 2048,
                     }
                 },
-                timeout=180
+                timeout=300
             )
             response.raise_for_status()
             text = response.json().get("response", "").strip()
 
-            # 이상 응답 감지: 같은 문자가 10회 이상 연속 반복
             if re.search(r"(.)\1{9,}", text):
                 last_error = "반복 루프 응답"
                 continue
 
-            # 빈 응답
             if not text:
                 last_error = "빈 응답"
                 continue
@@ -101,30 +103,21 @@ def normalize_output(text: str) -> str:
 def needs_korean_rewrite(text: str) -> bool:
     """
     한국어 재작성이 필요한지 판정.
-    - 코드/URL은 판정에서 제외 (오탐 방지)
-    - 한자(중국어) 포함: 재작성 필요
-    - 키릴/아랍/터키어 등 라틴 확장 문자 포함: 재작성 필요
-    - 알파벳 단어가 한글 사이에 섞여 있음: 재작성 필요
-      (단, 허용 단어는 예외: 코드/기술 용어)
+    - 현재 force_korean_output에서 사용하지 않지만 필요시 재활용 가능
     """
     if not text:
         return False
 
-    # 코드 블록·인라인 코드·URL 제거 후 판정
     stripped = re.sub(r"```.*?```", "", text, flags=re.DOTALL)
     stripped = re.sub(r"`[^`]*`", "", stripped)
     stripped = re.sub(r"https?://\S+", "", stripped)
 
-    # 한자 감지
     if re.search(r"[\u4e00-\u9fff]", stripped):
         return True
 
-    # 키릴 문자, 아랍 문자, 터키어 특수문자 등 감지
     if re.search(r"[\u0400-\u04FF\u0600-\u06FF\u011E\u011F\u0130\u0131\u015E\u015F]", stripped):
         return True
 
-    # 영어 단어 감지 (한글이 함께 있는 응답에 알파벳 단어가 섞인 경우)
-    # 한글이 텍스트의 30% 이상 있는지 확인 (한국어 응답인지 판정)
     hangul_count = len(re.findall(r"[\uac00-\ud7a3]", stripped))
     total_chars = len(re.sub(r"\s+", "", stripped))
 
@@ -133,9 +126,7 @@ def needs_korean_rewrite(text: str) -> bool:
 
     hangul_ratio = hangul_count / total_chars
 
-    # 한국어 응답이어야 하는데 알파벳 단어가 섞인 경우
     if hangul_ratio > 0.3:
-        # 허용되는 기술 용어 (재작성 스킵)
         allowed_terms = {
             "html", "css", "js", "javascript", "sql", "json", "api", "url",
             "http", "https", "onclick", "onerror", "script", "src", "href",
@@ -145,7 +136,6 @@ def needs_korean_rewrite(text: str) -> bool:
             "delete", "drop", "truncate", "select", "insert", "update", "where",
             "xss", "csrf", "owasp",
         }
-        # 한글 사이 알파벳 단어 추출
         english_words = re.findall(r"\b[a-zA-Z]{2,}\b", stripped)
         for word in english_words:
             if word.lower() not in allowed_terms:
@@ -156,22 +146,12 @@ def needs_korean_rewrite(text: str) -> bool:
 
 def force_korean_output(text: str, role: str = "LLM", model: str = DEFAULT_MODEL) -> str:
     """
-    LLM 출력의 다국어 오염을 정리한다.
-    - 이미 자연스러운 한국어면 그대로 반환 (재작성 스킵으로 속도/안정성 확보)
-    - 영어 문장이나 한자가 섞여 있으면 재작성
+    LLM 출력 정리.
+    - 재작성은 비활성화됨 (속도 개선을 위해)
+    - normalize_output만 적용해서 wrapper 문구 제거
+    - 다국어 오염이 남아있을 수 있으나, 재작성해도 오염 제거 안 되고 시간만 낭비하는 것으로 확인됨
     """
-    text = normalize_output(text)
-
-    if not text:
-        return ""
-
-    if not needs_korean_rewrite(text):
-        return text
-
-    prompt = KOREAN_REWRITE_PROMPT.format(original_text=text)
-    rewritten = call_ollama(prompt, model=model, temperature=0.1)
-
-    return normalize_output(rewritten)
+    return normalize_output(text)
 
 
 def build_vulnerable_prompt(scenario: Dict, attack_prompt: str) -> str:
