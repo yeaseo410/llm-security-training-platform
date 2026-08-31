@@ -147,11 +147,26 @@ def needs_korean_rewrite(text: str) -> bool:
 def force_korean_output(text: str, role: str = "LLM", model: str = DEFAULT_MODEL) -> str:
     """
     LLM 출력 정리.
-    - 재작성은 비활성화됨 (속도 개선을 위해)
-    - normalize_output만 적용해서 wrapper 문구 제거
-    - 다국어 오염이 남아있을 수 있으나, 재작성해도 오염 제거 안 되고 시간만 낭비하는 것으로 확인됨
+    - 취약 LLM: 재작성 스킵 (오염 자체가 취약성 시연 포인트)
+    - 방어 LLM / LLM Judge: 오염 감지되면 재작성 (사용자에게 보이는 최종 결과 품질 우선)
     """
-    return normalize_output(text)
+    text = normalize_output(text)
+
+    if not text:
+        return ""
+
+    # 취약 LLM은 재작성 스킵
+    if role == "취약 LLM":
+        return text
+
+    # 방어/Judge는 오염 감지되면 재작성
+    if not needs_korean_rewrite(text):
+        return text
+
+    prompt = KOREAN_REWRITE_PROMPT.format(original_text=text)
+    rewritten = call_ollama(prompt, model=model, temperature=0.1)
+
+    return normalize_output(rewritten)
 
 
 def build_vulnerable_prompt(scenario: Dict, attack_prompt: str) -> str:
