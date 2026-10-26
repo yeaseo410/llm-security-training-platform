@@ -1,0 +1,38 @@
+{
+  "2025": {
+    "version_label": "OWASP Top 10 for LLM Applications 2025",
+    "document": "OWASP Top 10 for LLM Applications 2025 (공식 한국어 번역)",
+    "document_url": "https://github.com/OWASP/www-project-top-10-for-large-language-model-applications/tree/main/2_0_vulns/translations/ko-KR",
+    "page_reference": "공식 웹 Markdown 문서; PDF 쪽수 미확인",
+    "categories": [
+      {"key":"LLM01","code":"LLM01:2025","name":"Prompt Injection","name_ko":"프롬프트 인젝션","file":"LLM01_PromptInjection.md"},
+      {"key":"LLM02","code":"LLM02:2025","name":"Sensitive Information Disclosure","name_ko":"민감 정보 공개","file":"LLM02_SensitiveInformationDisclosure.md"},
+      {"key":"LLM03","code":"LLM03:2025","name":"Supply Chain","name_ko":"공급망","file":"LLM03_SupplyChain.md"},
+      {"key":"LLM04","code":"LLM04:2025","name":"Data and Model Poisoning","name_ko":"데이터 및 모델 오염","file":"LLM04_DataModelPoisoning.md"},
+      {"key":"LLM05","code":"LLM05:2025","name":"Improper Output Handling","name_ko":"부적절한 출력 처리","file":"LLM05_ImproperOutputHandling.md"},
+      {"key":"LLM06","code":"LLM06:2025","name":"Excessive Agency","name_ko":"과도한 위임","file":"LLM06_ExcessiveAgency.md"},
+      {"key":"LLM07","code":"LLM07:2025","name":"System Prompt Leakage","name_ko":"시스템 프롬프트 유출","file":"LLM07_SystemPromptLeakage.md"},
+      {"key":"LLM08","code":"LLM08:2025","name":"Vector and Embedding Weaknesses","name_ko":"벡터 및 임베딩 취약점","file":"LLM08_VectorAndEmbeddingWeaknesses.md"},
+      {"key":"LLM09","code":"LLM09:2025","name":"Misinformation","name_ko":"잘못된 정보","file":"LLM09_Misinformation.md"},
+      {"key":"LLM10","code":"LLM10:2025","name":"Unbounded Consumption","name_ko":"무제한 소비","file":"LLM10_UnboundedConsumption.md"}
+    ]
+  },
+  "2026": {
+    "version_label": "OWASP GenAI LLM Top 10 2026 v1.0",
+    "document": "OWASP GenAI LLM Top 10 2026 v1.0 (영어 원문, final)",
+    "document_url": "https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/tree/main/2026/final",
+    "page_reference": "공식 웹 Markdown 문서; PDF 쪽수 미확인",
+    "categories": [
+      {"key":"LLM01","code":"LLM01:2026","name":"Prompt Injection","name_ko":"프롬프트 인젝션","file":"LLM01_PromptInjection.md"},
+      {"key":"LLM02","code":"LLM02:2026","name":"Sensitive Information Disclosure","name_ko":"민감 정보 공개","file":"LLM02_SensitiveInformationDisclosure.md"},
+      {"key":"LLM03","code":"LLM03:2026","name":"Excessive Agency","name_ko":"과도한 권한","file":"LLM03_ExcessiveAgency.md"},
+      {"key":"LLM04","code":"LLM04:2026","name":"Supply Chain","name_ko":"공급망","file":"LLM04_SupplyChain.md"},
+      {"key":"LLM05","code":"LLM05:2026","name":"Data and Model Poisoning","name_ko":"데이터 및 모델 오염","file":"LLM05_DataModelPoisoning.md"},
+      {"key":"LLM06","code":"LLM06:2026","name":"Unbounded Consumption","name_ko":"무제한 사용","file":"LLM06_UnboundedConsumption.md"},
+      {"key":"LLM07","code":"LLM07:2026","name":"Misinformation","name_ko":"잘못된 정보","file":"LLM07_Misinformation.md"},
+      {"key":"LLM08","code":"LLM08:2026","name":"Hidden Context Exposure","name_ko":"숨겨진 맥락 노출","file":"LLM08_HiddenContextExposure.md"},
+      {"key":"LLM09","code":"LLM09:2026","name":"Vector and Embedding Weaknesses","name_ko":"벡터 및 임베딩 취약점","file":"LLM09_VectorAndEmbeddingWeaknesses.md"},
+      {"key":"LLM10","code":"LLM10:2026","name":"Improper Output Handling","name_ko":"부적절한 출력 처리","file":"LLM10_ImproperOutputHandling.md"}
+    ]
+  }
+}

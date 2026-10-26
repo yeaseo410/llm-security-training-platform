@@ -617,6 +617,18 @@
       letter-spacing: -0.015em;
     }
 
+    .quiz-nav-link {
+      color: #eef3ff;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      padding: 8px 11px;
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 7px;
+    }
+
+    .quiz-nav-link:hover { background: rgba(255,255,255,0.1); }
+
     .panel {
       background: var(--sero-surface);
       border-color: var(--sero-line);
@@ -1133,6 +1145,7 @@
 
       <div class="header-right">
         <div class="model-badge">Ollama 모델: {{ model_name }}</div>
+        <a class="quiz-nav-link" href="/quiz">이론 퀴즈</a>
       </div>
     </header>
 
