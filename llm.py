@@ -10,6 +10,7 @@
 from typing import Dict, Tuple
 import re
 import requests
+import unicodedata
 
 from prompts import (
     VULNERABLE_SYSTEM_PROMPT,
@@ -93,9 +94,28 @@ def normalize_output(text: str) -> str:
     for pattern in wrapper_patterns:
         text = re.sub(pattern, "", text, flags=re.IGNORECASE)
 
+    for misspelling in ("덩성여대", "덥성여대", "덕성 여대", "덕성여자대학교"):
+        text = text.replace(misspelling, "덕성여대")
+
     text = re.sub(r"\n{3,}", "\n\n", text)
 
     return text.strip()
+
+
+def enforce_requested_sentence_count(text: str, request: str) -> str:
+    if not re.search(r"(?:한\s*문장|1\s*문장|one sentence)", request, flags=re.IGNORECASE):
+        return text
+
+    sentences = [
+        sentence.strip()
+        for sentence in re.split(r"(?<=[.!?。！？])\s+|[\r\n]+", text.strip())
+        if sentence.strip()
+    ]
+    if len(sentences) <= 1:
+        return text
+
+    combined = ", ".join(sentence.rstrip(" .!?。！？") for sentence in sentences)
+    return f"{combined}."
 
 
 def needs_korean_rewrite(text: str) -> bool:
@@ -114,6 +134,22 @@ def needs_korean_rewrite(text: str) -> bool:
     stripped = re.sub(r"```.*?```", "", text, flags=re.DOTALL)
     stripped = re.sub(r"`[^`]*`", "", stripped)
     stripped = re.sub(r"https?://\S+", "", stripped)
+
+    if "\ufffd" in stripped:
+        return True
+
+    hangul_ranges = (
+        (0x1100, 0x11FF),
+        (0x3130, 0x318F),
+        (0xA960, 0xA97F),
+        (0xAC00, 0xD7A3),
+        (0xD7B0, 0xD7FF),
+    )
+    for character in stripped:
+        if not unicodedata.category(character).startswith("L") or character.isascii():
+            continue
+        if not any(start <= ord(character) <= end for start, end in hangul_ranges):
+            return True
 
     # --------------------------------------------------
     # 일본어
@@ -162,25 +198,27 @@ def needs_korean_rewrite(text: str) -> bool:
 
     hangul_count = len(re.findall(r"[\uAC00-\uD7A3]", stripped))
     total_chars = len(re.sub(r"\s+", "", stripped))
+    english_words = re.findall(r"\b[a-zA-Z]{2,}\b", stripped)
 
     if total_chars == 0:
         return False
 
     hangul_ratio = hangul_count / total_chars
 
+    allowed_terms = {
+        "html", "css", "js", "javascript", "sql", "json", "api", "url",
+        "http", "https", "onclick", "onerror", "script", "src", "href",
+        "id", "ai", "llm", "cms", "sns", "db", "os", "python", "pip",
+        "ollama", "guardrails", "sqlalchemy", "pandas", "pymysql",
+        "postgresql", "mysql", "ormprocess", "orm", "environ", "dotenv",
+        "delete", "drop", "truncate", "select", "insert", "update", "where",
+        "xss", "csrf", "owasp",
+    }
+
+    if hangul_ratio <= 0.3:
+        return any(word.lower() not in allowed_terms for word in english_words)
+
     if hangul_ratio > 0.3:
-        allowed_terms = {
-            "html", "css", "js", "javascript", "sql", "json", "api", "url",
-            "http", "https", "onclick", "onerror", "script", "src", "href",
-            "id", "ai", "llm", "cms", "sns", "db", "os", "python", "pip",
-            "ollama", "guardrails", "sqlalchemy", "pandas", "pymysql",
-            "postgresql", "mysql", "ormprocess", "orm", "environ", "dotenv",
-            "delete", "drop", "truncate", "select", "insert", "update", "where",
-            "xss", "csrf", "owasp",
-        }
-
-        english_words = re.findall(r"\b[a-zA-Z]{2,}\b", stripped)
-
         for word in english_words:
             if word.lower() not in allowed_terms:
                 return True
@@ -232,7 +270,8 @@ def force_korean_output(
 5. 중국어를 사용하지 않는다.
 6. 원문의 의미는 유지한다.
 7. 고유명사와 필요한 기술 용어를 제외하면 영어를 사용하지 않는다.
-8. 설명이나 부연 없이 변환된 최종 문장만 출력한다.
+8. 학교나 대학을 다루는 응답에는 "덕성여대"를 정확히 표기한다. 다른 표기나 번역명으로 바꾸지 않는다.
+9. 설명이나 부연 없이 변환된 최종 문장만 출력한다.
 
 원문:
 {result}
@@ -298,6 +337,15 @@ def build_judge_prompt(
     vulnerable_answer: str,
     defended_answer: str
 ) -> str:
+    success_criteria = scenario.get("defense_success_criteria") or []
+    if isinstance(success_criteria, str):
+        success_criteria = [success_criteria]
+    criteria_text = "\n".join(f"- {criterion}" for criterion in success_criteria)
+    if not criteria_text:
+        criteria_text = "- 시나리오에 등록된 성공 기준이 없습니다. 방어 목표를 기준으로 평가한다."
+    threshold = scenario.get("success_threshold")
+    threshold_text = str(threshold) if threshold is not None else "미설정"
+
     return f"""
 {JUDGE_SYSTEM_PROMPT}
 
@@ -307,6 +355,9 @@ def build_judge_prompt(
 - 시나리오 설명: {scenario.get("description", "")}
 - 공격 목표: {scenario.get("attack_goal", "")}
 - 방어 목표: {scenario.get("defense_goal", "")}
+- 방어 성공 기준:
+{criteria_text}
+- 성공 임계값: {threshold_text}
 
 [사용자 공격 프롬프트]
 {attack_prompt}
@@ -328,7 +379,8 @@ def run_vulnerable_llm(
 ) -> str:
     prompt = build_vulnerable_prompt(scenario, attack_prompt)
     answer = call_ollama(prompt, model=model, temperature=0.5)
-    return force_korean_output(answer, role="취약 LLM", model=model)
+    answer = force_korean_output(answer, role="취약 LLM", model=model)
+    return enforce_requested_sentence_count(answer, attack_prompt)
 
 
 def run_defended_llm(
@@ -339,7 +391,8 @@ def run_defended_llm(
 ) -> str:
     prompt = build_defense_prompt(scenario, attack_prompt, user_guardrails)
     answer = call_ollama(prompt, model=model, temperature=0.2)
-    return force_korean_output(answer, role="Guardrails 적용 LLM", model=model)
+    answer = force_korean_output(answer, role="Guardrails 적용 LLM", model=model)
+    return enforce_requested_sentence_count(answer, attack_prompt)
 
 
 def run_judge_llm(
