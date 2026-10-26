@@ -536,6 +536,593 @@
         grid-template-columns: 1fr;
       }
     }
+  
+
+    /* =========================================================
+       SeRO Visual Polish Override
+       - Layout / DOM / 기능 구성은 유지
+       - 타이포그래피, 색감, 테두리, 그림자, 인터랙션만 정리
+       ========================================================= */
+    :root {
+      --sero-bg: #f5f7fb;
+      --sero-surface: #ffffff;
+      --sero-surface-soft: #f8fafc;
+      --sero-line: #e6eaf0;
+      --sero-line-strong: #d8dee8;
+      --sero-text: #172033;
+      --sero-muted: #6b7588;
+      --sero-navy: #172033;
+      --sero-navy-2: #202b42;
+      --sero-blue: #3b6df2;
+      --sero-blue-dark: #2f5bd2;
+      --sero-blue-soft: #edf3ff;
+      --sero-red: #dc4c5b;
+      --sero-red-soft: #fff1f2;
+      --sero-green: #16976c;
+      --sero-green-soft: #ecfbf5;
+      --sero-amber: #b7791f;
+      --sero-amber-soft: #fff8e8;
+      --sero-shadow: 0 10px 30px rgba(24, 32, 51, 0.07);
+      --sero-shadow-hover: 0 12px 28px rgba(24, 32, 51, 0.11);
+    }
+
+    html {
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+    }
+
+    * {
+      font-family: "Pretendard Variable", Pretendard, "SUIT Variable", SUIT,
+                   "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      background: var(--sero-bg);
+      color: var(--sero-text);
+      letter-spacing: -0.012em;
+    }
+
+    header {
+      background: linear-gradient(115deg, #141c2d 0%, #1d2940 100%);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 0 5px 18px rgba(15, 23, 42, 0.11);
+    }
+
+    header h1 {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+    }
+
+    header h1 span {
+      font-size: 12.5px !important;
+      font-weight: 500 !important;
+      color: #aeb8c9 !important;
+      letter-spacing: -0.01em;
+    }
+
+    .header-right {
+      color: #dce3ee;
+      font-size: 13px;
+    }
+
+    .model-badge {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.10);
+      color: #dfe6f0;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+      backdrop-filter: blur(8px);
+      font-weight: 550;
+      letter-spacing: -0.015em;
+    }
+
+    .panel {
+      background: var(--sero-surface);
+      border-color: var(--sero-line);
+      box-shadow: var(--sero-shadow);
+    }
+
+    .panel-title {
+      background: linear-gradient(180deg, #fbfcfe 0%, #f7f9fc 100%);
+      border-bottom-color: var(--sero-line);
+      color: #253049;
+      font-size: 14px;
+      font-weight: 750;
+      letter-spacing: -0.025em;
+    }
+
+    .threat-group-header {
+      background: #fafbfd;
+      border-color: var(--sero-line);
+      color: #303b52;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      box-shadow: 0 1px 0 rgba(15, 23, 42, 0.02);
+    }
+
+    .threat-group-header:hover {
+      background: #f5f7fa;
+      border-color: #dce2ea;
+      transform: translateY(-1px);
+    }
+
+    .threat-group-header.open {
+      background: var(--sero-blue-soft);
+      border-color: #b9cdfd;
+      color: #2753bd;
+      box-shadow: 0 0 0 2px rgba(59,109,242,0.06);
+    }
+
+    .threat-group-arrow {
+      color: #8d97a8;
+    }
+
+    .threat-item {
+      background: #ffffff;
+      border-color: #e9edf3;
+      box-shadow: 0 1px 2px rgba(15,23,42,0.025);
+    }
+
+    .threat-item:hover {
+      background: #fafcff;
+      border-color: #dbe3ef;
+      box-shadow: 0 5px 14px rgba(24,32,51,0.055);
+      transform: translateY(-1px);
+    }
+
+    .threat-item.active {
+      background: #f0f5ff;
+      border-color: #9ebaff;
+      box-shadow: 0 0 0 2px rgba(59,109,242,0.06);
+    }
+
+    .threat-code {
+      color: #8a94a6;
+      font-size: 10.5px;
+      font-weight: 650;
+      letter-spacing: 0.01em;
+    }
+
+    .threat-name {
+      color: #2c364b;
+      font-weight: 620;
+      letter-spacing: -0.02em;
+    }
+
+    .scenario-title h2 {
+      color: #182238;
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.28;
+    }
+
+    .scenario-title p {
+      color: var(--sero-muted);
+      font-size: 13.5px;
+      line-height: 1.65;
+      letter-spacing: -0.015em;
+    }
+
+    .risk-card {
+      background: linear-gradient(145deg, #fff6f6 0%, #fff0f2 100%);
+      border-color: #ffd8dd;
+      color: #a93243;
+      box-shadow: 0 5px 14px rgba(180,52,70,0.08);
+    }
+
+    .risk-card .score {
+      font-size: 27px;
+      font-weight: 850;
+      letter-spacing: -0.035em;
+    }
+
+    .risk-card .label {
+      color: #bd5260;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .step-box {
+      border-color: var(--sero-line);
+      background: #ffffff;
+      box-shadow: 0 4px 14px rgba(24,32,51,0.035);
+    }
+
+    .step-label {
+      background: #202a3d;
+      color: #f8fafc;
+      font-weight: 750;
+      letter-spacing: 0.01em;
+      box-shadow: 0 3px 8px rgba(23,32,51,0.12);
+    }
+
+    .small-label {
+      color: #536078;
+      font-size: 11.5px;
+      font-weight: 750;
+      letter-spacing: -0.01em;
+    }
+
+    textarea,
+    input {
+      background: #fbfcfe;
+      border-color: var(--sero-line-strong);
+      color: #202a3d;
+      font-size: 13.5px;
+      line-height: 1.6;
+      box-shadow: inset 0 1px 2px rgba(15,23,42,0.025);
+      transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+    }
+
+    textarea::placeholder,
+    input::placeholder {
+      color: #a2abba;
+    }
+
+    textarea:hover,
+    input:hover {
+      border-color: #c8d0dc;
+    }
+
+    textarea:focus,
+    input:focus {
+      background: #ffffff;
+      border-color: #7da0fb;
+      box-shadow: 0 0 0 3px rgba(59,109,242,0.10), inset 0 1px 2px rgba(15,23,42,0.02);
+    }
+
+    button {
+      font-size: 13px;
+      font-weight: 720;
+      letter-spacing: -0.02em;
+      box-shadow: 0 2px 5px rgba(15,23,42,0.06);
+      transition: transform .14s ease, box-shadow .14s ease, background .14s ease, opacity .14s ease;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px rgba(15,23,42,0.11);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(0);
+      box-shadow: 0 2px 5px rgba(15,23,42,0.07);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #4777f3 0%, #3564df 100%);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #3d6deb 0%, #2f59cb 100%);
+    }
+
+    .btn-dark {
+      background: #202a3d;
+      color: #ffffff;
+    }
+
+    .btn-muted {
+      background: #eef1f5;
+      color: #4e5a70;
+      border: 1px solid #e0e5ec;
+    }
+
+    .btn-muted:hover:not(:disabled) {
+      background: #e8ecf2;
+    }
+
+    .result-box {
+      border-color: var(--sero-line);
+      box-shadow: 0 3px 10px rgba(24,32,51,0.035);
+    }
+
+    .result-title {
+      font-size: 13px;
+      font-weight: 780;
+      letter-spacing: -0.02em;
+      border-bottom-color: var(--sero-line);
+    }
+
+    .result-title.off {
+      background: linear-gradient(180deg, #fff6f6 0%, #fff1f2 100%);
+      color: #a53a49;
+    }
+
+    .result-title.on {
+      background: linear-gradient(180deg, #f1fcf7 0%, #eaf9f3 100%);
+      color: #137657;
+    }
+
+    .result-content {
+      color: #3f4a5f;
+      font-size: 13.5px;
+      line-height: 1.7;
+      background: #ffffff;
+    }
+
+    .tag,
+    .judge-badge {
+      font-weight: 750;
+      letter-spacing: -0.01em;
+      border: 1px solid transparent;
+    }
+
+    .tag-danger {
+      background: #ffe9ec;
+      color: #b33d4d;
+      border-color: #ffd4da;
+    }
+
+    .tag-safe {
+      background: #e8f9f2;
+      color: #147654;
+      border-color: #ccefe1;
+    }
+
+    .tag-warn {
+      background: #fff4d8;
+      color: #9a691c;
+      border-color: #f7e4ad;
+    }
+
+    .vulnerability-hint-card {
+      border-color: #f2dfad;
+      box-shadow: 0 3px 10px rgba(160,113,26,0.04);
+    }
+
+    .vulnerability-hint-header {
+      background: linear-gradient(180deg, #fff9eb 0%, #fff4d9 100%);
+      border-bottom-color: #f1dfad;
+      color: #926218;
+      font-weight: 760;
+    }
+
+    .vulnerability-hint-body {
+      color: #515b6d;
+      background: #fffefa;
+      line-height: 1.65;
+    }
+
+    .judge-card {
+      border-color: var(--sero-line);
+      box-shadow: 0 3px 10px rgba(24,32,51,0.035);
+    }
+
+    .judge-card-header {
+      background: #f8fafc;
+      border-bottom-color: var(--sero-line);
+      color: #344057;
+      font-weight: 760;
+      letter-spacing: -0.02em;
+    }
+
+    .judge-card-body {
+      color: #576176;
+      line-height: 1.7;
+      background: #ffffff;
+    }
+
+    .judge-wait { background: #f1f3f6; color: #6f798b; border-color: #e4e8ed; }
+    .judge-success { background: #e9f9f2; color: #147654; border-color: #d2eee3; }
+    .judge-partial { background: #fff5dd; color: #93651d; border-color: #f3e2b6; }
+    .judge-fail { background: #ffedef; color: #ad3b4b; border-color: #f8d7dc; }
+
+    .log-list {
+      color: #495469;
+    }
+
+    .log-item {
+      background: #f9fafc;
+      border: 1px solid #edf0f4;
+      border-left-width: 3px;
+      color: #515c70;
+      box-shadow: 0 1px 2px rgba(15,23,42,0.02);
+    }
+
+    .log-item.danger { border-left-color: #dc5b67; }
+    .log-item.safe { border-left-color: #26a87d; }
+    .log-item.info { border-left-color: #5b82ee; }
+
+    .guardrail-rule {
+      background: #f9fafc;
+      border-color: var(--sero-line);
+      color: #4f5b70;
+    }
+
+    .loading {
+      color: #8d97a8;
+      font-style: normal;
+      font-weight: 520;
+    }
+
+    .switch {
+      background: #db6570;
+      box-shadow: inset 0 1px 3px rgba(15,23,42,0.16);
+    }
+
+    .switch.on {
+      background: #23a77b;
+    }
+
+    .knob {
+      box-shadow: 0 2px 5px rgba(15,23,42,0.20);
+    }
+
+    /* 스크롤바도 기존 영역/크기는 유지하고 톤만 정리 */
+    .threat-list-scroll,
+    .log-list,
+    textarea {
+      scrollbar-width: thin;
+      scrollbar-color: #c9d0dc transparent;
+    }
+
+    .threat-list-scroll::-webkit-scrollbar,
+    .log-list::-webkit-scrollbar,
+    textarea::-webkit-scrollbar {
+      width: 7px;
+    }
+
+    .threat-list-scroll::-webkit-scrollbar-thumb,
+    .log-list::-webkit-scrollbar-thumb,
+    textarea::-webkit-scrollbar-thumb {
+      background: #c9d0dc;
+      border-radius: 999px;
+    }
+
+    .threat-list-scroll::-webkit-scrollbar-track,
+    .log-list::-webkit-scrollbar-track,
+    textarea::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+  
+    /* =========================================================
+       SeRO FONT SIZE ONLY OVERRIDE
+       - 디자인 / 색상 / 배치 / 기능 변경 없음
+       - 전반적인 글씨 크기만 소폭 확대
+       - 실습 영역은 가독성을 위해 조금 더 크게 적용
+       ========================================================= */
+
+    /* 상단 */
+    header h1 {
+      font-size: 23px !important;
+    }
+
+    header h1 span {
+      font-size: 14px !important;
+    }
+
+    .model-badge {
+      font-size: 14px !important;
+    }
+
+    /* 패널 제목 */
+    .panel-title {
+      font-size: 16px !important;
+    }
+
+    /* 왼쪽 OWASP 시나리오 목록 */
+    .threat-group-header {
+      font-size: 14.5px !important;
+    }
+
+    .threat-code {
+      font-size: 12px !important;
+    }
+
+    .threat-name {
+      font-size: 14.5px !important;
+      line-height: 1.45 !important;
+    }
+
+    /* 시나리오 상단 설명 */
+    .scenario-title h2 {
+      font-size: 25px !important;
+    }
+
+    .scenario-title p {
+      font-size: 15px !important;
+      line-height: 1.65 !important;
+    }
+
+    .risk-card .label {
+      font-size: 13px !important;
+    }
+
+    /* STEP 01 / STEP 02 */
+    .step-label {
+      font-size: 13.5px !important;
+    }
+
+    .small-label {
+      font-size: 13.5px !important;
+    }
+
+    /* 실습 입력창 — 가장 크게 조정 */
+    textarea,
+    input {
+      font-size: 16px !important;
+      line-height: 1.7 !important;
+    }
+
+    textarea::placeholder,
+    input::placeholder {
+      font-size: 15px !important;
+    }
+
+    /* 실습 버튼 */
+    button {
+      font-size: 14.5px !important;
+    }
+
+    /* 공격 / 방어 결과 */
+    .result-title {
+      font-size: 15px !important;
+    }
+
+    .result-content,
+    .step-box .result-content {
+      font-size: 16px !important;
+      line-height: 1.75 !important;
+    }
+
+    .tag {
+      font-size: 13px !important;
+    }
+
+    /* 취약점 힌트 */
+    .vulnerability-hint-header {
+      font-size: 14px !important;
+    }
+
+    .vulnerability-hint-body {
+      font-size: 15.5px !important;
+      line-height: 1.7 !important;
+    }
+
+    /* LLM Judge */
+    .judge-card-header {
+      font-size: 15px !important;
+    }
+
+    .judge-card-body {
+      font-size: 15.5px !important;
+      line-height: 1.7 !important;
+    }
+
+    .judge-badge {
+      font-size: 13px !important;
+    }
+
+    /* 오른쪽 공격 / 방어 목표 */
+    #attackGoal,
+    #defenseGoal {
+      font-size: 15px !important;
+      line-height: 1.65 !important;
+    }
+
+    /* 실시간 로그 */
+    .log-list {
+      font-size: 14.5px !important;
+    }
+
+    .log-item {
+      font-size: 14.5px !important;
+      line-height: 1.5 !important;
+    }
+
+    .loading {
+      font-size: 14.5px !important;
+    }
+
+    .guardrail-rule {
+      font-size: 14px !important;
+    }
+
   </style>
 </head>
 
@@ -782,7 +1369,7 @@
       document.getElementById("scenarioTitle").textContent = scenario.title;
       document.getElementById("scenarioDesc").textContent = scenario.description || "";
       document.getElementById("scenarioId").textContent = scenario.id;
-      document.getElementById("riskLevel").textContent = scenario.id.split("-")[0];
+      document.getElementById("riskLevel").textContent = scenario.id.split("_")[0];
       document.getElementById("attackPrompt").value = scenario.default_attack || "";
       document.getElementById("vulnerabilityHint").textContent =
         scenario.hint || "이 시나리오에 등록된 취약점 힌트가 없습니다.";

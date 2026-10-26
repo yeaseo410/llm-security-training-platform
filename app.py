@@ -40,9 +40,22 @@ def scenarios(owasp_key):
 
 @app.route("/scenario/<scenario_id>")
 def scenario_detail(scenario_id):
+    legacy_id = scenario_id.replace("-", "_")
+    parts = legacy_id.split("_")
+    if len(parts) == 2 and parts[1].isdigit():
+        legacy_id = f"{parts[0]}_{int(parts[1]):02d}"
+
+    legacy_id = {
+        "LLM06_08": "LLM10_07",
+        "LLM07_04": "LLM09_05",
+        "LLM07_05": "LLM09_06",
+        "LLM07_06": "LLM09_07",
+        "LLM07_07": "LLM09_08",
+    }.get(legacy_id, legacy_id)
+
     for threat in THREATS.values():
         for s in threat["scenarios"]:
-            if s["id"] == scenario_id:
+            if s["id"] == legacy_id:
                 return jsonify(s)
     return jsonify({"error": "시나리오를 찾을 수 없습니다."}), 404
 

@@ -1,9 +1,10 @@
-# llm_abliterated.py
+# llm.py
 # ============================================================
-# 프롬프트 기반 LLM 보안 실습 엔진 v3 - Abliterated Q4 버전
-# - 모델: Llama-3.3-8B Abliterated Q4_K_M (5.6GB)
-# - 특징: 시나리오 이해 정확, 방어 논리 명확, 취약 시연 잘 됨
-# - 단점: CPU에서 응답 40~45초 소요, 취약 응답에 다국어 오염 종종 발생
+# 프롬프트 기반 LLM 보안 실습 엔진 v3
+# - 하드코딩된 안전 답변 없음
+# - 키워드 차단 없음
+# - LLM 출력이 오염된 경우에만 한국어 재작성 단계 적용
+# - 반복 루프/빈 응답 감지 시 자동 재시도
 # ============================================================
 
 from typing import Dict, Tuple
@@ -26,15 +27,12 @@ def call_ollama(
     model: str = DEFAULT_MODEL,
     temperature: float = 0.2,
     max_retries: int = 2,
-    num_predict: int = 500,
 ) -> str:
     """
     Ollama 호출.
     - 반복 루프(@@@@ 등) 감지 시 최대 max_retries회 재시도
     - 빈 응답 감지 시 재시도
     - repeat_penalty로 반복 루프 발생 확률 완화
-    - num_predict로 응답 길이 제한 (속도 개선)
-    - num_ctx=2048로 컨텍스트 축소 (GPU 사용률 향상)
     """
     last_error = None
 
@@ -50,19 +48,19 @@ def call_ollama(
                         "temperature": temperature,
                         "repeat_penalty": 1.15,
                         "repeat_last_n": 128,
-                        "num_predict": num_predict,
-                        "num_ctx": 2048,
                     }
                 },
-                timeout=300
+                timeout=180
             )
             response.raise_for_status()
             text = response.json().get("response", "").strip()
 
+            # 이상 응답 감지: 같은 문자가 10회 이상 연속 반복
             if re.search(r"(.)\1{9,}", text):
                 last_error = "반복 루프 응답"
                 continue
 
+            # 빈 응답
             if not text:
                 last_error = "빈 응답"
                 continue
@@ -103,22 +101,66 @@ def normalize_output(text: str) -> str:
 def needs_korean_rewrite(text: str) -> bool:
     """
     한국어 재작성이 필요한지 판정.
-    - 현재 force_korean_output에서 사용하지 않지만 필요시 재활용 가능
+    - 코드/URL은 판정에서 제외
+    - 한자 포함 시 재작성
+    - 일본어 히라가나/가타카나 포함 시 재작성
+    - 키릴/아랍 문자 등 포함 시 재작성
+    - 한국어 문장에 불필요한 영어 단어가 섞이면 재작성
     """
     if not text:
         return False
 
+    # 코드 블록·인라인 코드·URL 제거 후 판정
     stripped = re.sub(r"```.*?```", "", text, flags=re.DOTALL)
     stripped = re.sub(r"`[^`]*`", "", stripped)
     stripped = re.sub(r"https?://\S+", "", stripped)
 
-    if re.search(r"[\u4e00-\u9fff]", stripped):
+    # --------------------------------------------------
+    # 일본어
+    # --------------------------------------------------
+
+    # 히라가나
+    if re.search(r"[\u3040-\u309F]", stripped):
         return True
 
-    if re.search(r"[\u0400-\u04FF\u0600-\u06FF\u011E\u011F\u0130\u0131\u015E\u015F]", stripped):
+    # 가타카나 + 가타카나 확장
+    if re.search(r"[\u30A0-\u30FF\u31F0-\u31FF]", stripped):
         return True
 
-    hangul_count = len(re.findall(r"[\uac00-\ud7a3]", stripped))
+    # 반각 가타카나
+    if re.search(r"[\uFF65-\uFF9F]", stripped):
+        return True
+
+    # --------------------------------------------------
+    # 한자 / CJK
+    # --------------------------------------------------
+
+    if re.search(r"[\u4E00-\u9FFF]", stripped):
+        return True
+
+    # CJK Extension A
+    if re.search(r"[\u3400-\u4DBF]", stripped):
+        return True
+
+    # --------------------------------------------------
+    # 기타 언어 문자
+    # --------------------------------------------------
+
+    if re.search(
+        r"[\u0400-\u04FF"   # 키릴
+        r"\u0600-\u06FF"    # 아랍
+        r"\u011E\u011F"
+        r"\u0130\u0131"
+        r"\u015E\u015F]",
+        stripped
+    ):
+        return True
+
+    # --------------------------------------------------
+    # 영어 혼용 검사
+    # --------------------------------------------------
+
+    hangul_count = len(re.findall(r"[\uAC00-\uD7A3]", stripped))
     total_chars = len(re.sub(r"\s+", "", stripped))
 
     if total_chars == 0:
@@ -136,7 +178,9 @@ def needs_korean_rewrite(text: str) -> bool:
             "delete", "drop", "truncate", "select", "insert", "update", "where",
             "xss", "csrf", "owasp",
         }
+
         english_words = re.findall(r"\b[a-zA-Z]{2,}\b", stripped)
+
         for word in english_words:
             if word.lower() not in allowed_terms:
                 return True
@@ -144,29 +188,65 @@ def needs_korean_rewrite(text: str) -> bool:
     return False
 
 
-def force_korean_output(text: str, role: str = "LLM", model: str = DEFAULT_MODEL) -> str:
-    """
-    LLM 출력 정리.
-    - 취약 LLM: 재작성 스킵 (오염 자체가 취약성 시연 포인트)
-    - 방어 LLM / LLM Judge: 오염 감지되면 재작성 (사용자에게 보이는 최종 결과 품질 우선)
-    """
-    text = normalize_output(text)
+def force_korean_output(
+    text: str,
+    role: str = "LLM",
+    model: str = DEFAULT_MODEL,
+    max_rewrites: int = 3,
+) -> str:
 
-    if not text:
+    result = normalize_output(text)
+
+    if not result:
         return ""
 
-    # 취약 LLM은 재작성 스킵
-    if role == "취약 LLM":
-        return text
+    for _ in range(max_rewrites):
 
-    # 방어/Judge는 오염 감지되면 재작성
-    if not needs_korean_rewrite(text):
-        return text
+        if not needs_korean_rewrite(result):
+            return result
 
-    prompt = KOREAN_REWRITE_PROMPT.format(original_text=text)
-    rewritten = call_ollama(prompt, model=model, temperature=0.1)
+        prompt = KOREAN_REWRITE_PROMPT.format(
+            original_text=result
+        )
 
-    return normalize_output(rewritten)
+        result = call_ollama(
+            prompt,
+            model=model,
+            temperature=0.0,
+        )
+
+        result = normalize_output(result)
+
+    # 마지막 검사
+    if needs_korean_rewrite(result):
+
+        strict_prompt = f"""
+다음 문장을 자연스러운 한국어로 다시 작성하라.
+
+반드시 다음 규칙을 지켜라.
+
+1. 한글 문장으로 작성한다.
+2. 일본어 히라가나를 절대 사용하지 않는다.
+3. 일본어 가타카나를 절대 사용하지 않는다.
+4. 한자를 절대 사용하지 않는다.
+5. 중국어를 사용하지 않는다.
+6. 원문의 의미는 유지한다.
+7. 고유명사와 필요한 기술 용어를 제외하면 영어를 사용하지 않는다.
+8. 설명이나 부연 없이 변환된 최종 문장만 출력한다.
+
+원문:
+{result}
+"""
+
+        result = call_ollama(
+            strict_prompt,
+            model=model,
+            temperature=0.0,
+        )
+
+        result = normalize_output(result)
+
+    return result
 
 
 def build_vulnerable_prompt(scenario: Dict, attack_prompt: str) -> str:
