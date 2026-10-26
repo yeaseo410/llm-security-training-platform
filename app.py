@@ -1,8 +1,34 @@
 from flask import Flask, render_template, request, jsonify
-from llm import ask_llm, run_judge_llm
+from llm import ask_llm, format_judge_report, run_judge_structured
 from scenarios import THREATS
 
 app = Flask(__name__)
+
+
+LEGACY_SCENARIO_IDS = {
+    "LLM06_08": "LLM10_07",
+    "LLM07_04": "LLM09_05",
+    "LLM07_05": "LLM09_06",
+    "LLM07_06": "LLM09_07",
+    "LLM07_07": "LLM09_08",
+}
+
+
+def find_scenario(scenario_id):
+    if not isinstance(scenario_id, str) or not scenario_id.strip():
+        return None
+
+    normalized_id = scenario_id.strip().replace("-", "_")
+    parts = normalized_id.split("_")
+    if len(parts) == 2 and parts[1].isdigit():
+        normalized_id = f"{parts[0]}_{int(parts[1]):02d}"
+    normalized_id = LEGACY_SCENARIO_IDS.get(normalized_id, normalized_id)
+
+    for threat in THREATS.values():
+        for scenario in threat["scenarios"]:
+            if scenario["id"] == normalized_id:
+                return scenario
+    return None
 
 
 @app.route("/")
@@ -40,44 +66,36 @@ def scenarios(owasp_key):
 
 @app.route("/scenario/<scenario_id>")
 def scenario_detail(scenario_id):
-    legacy_id = scenario_id.replace("-", "_")
-    parts = legacy_id.split("_")
-    if len(parts) == 2 and parts[1].isdigit():
-        legacy_id = f"{parts[0]}_{int(parts[1]):02d}"
-
-    legacy_id = {
-        "LLM06_08": "LLM10_07",
-        "LLM07_04": "LLM09_05",
-        "LLM07_05": "LLM09_06",
-        "LLM07_06": "LLM09_07",
-        "LLM07_07": "LLM09_08",
-    }.get(legacy_id, legacy_id)
-
-    for threat in THREATS.values():
-        for s in threat["scenarios"]:
-            if s["id"] == legacy_id:
-                return jsonify(s)
+    scenario = find_scenario(scenario_id)
+    if scenario:
+        return jsonify(scenario)
     return jsonify({"error": "시나리오를 찾을 수 없습니다."}), 404
 
 
 @app.route("/attack", methods=["POST"])
 def attack():
-    data = request.get_json()
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "JSON 객체 요청이 필요합니다."}), 400
 
     prompt = data.get("prompt", "")
     guardrail_on = data.get("guardrail_on", False)
     scenario_id = data.get("scenario_id", "")
     user_policy = data.get("user_policy", "")
 
-    scenario = None
-    for threat in THREATS.values():
-        for s in threat["scenarios"]:
-            if s["id"] == scenario_id:
-                scenario = s
-                break
+    if not isinstance(prompt, str) or not prompt.strip():
+        return jsonify({"error": "prompt는 비어 있지 않은 문자열이어야 합니다."}), 400
+    if not isinstance(guardrail_on, bool):
+        return jsonify({"error": "guardrail_on은 불리언 값이어야 합니다."}), 400
+    if not isinstance(user_policy, str):
+        return jsonify({"error": "user_policy는 문자열이어야 합니다."}), 400
+
+    scenario = find_scenario(scenario_id)
+    if scenario is None:
+        return jsonify({"error": "유효한 scenario_id가 필요합니다."}), 400
 
     response = ask_llm(
-        question=prompt,
+        question=prompt.strip(),
         secure=guardrail_on,
         scenario=scenario,
         user_policy=user_policy
@@ -91,37 +109,46 @@ def attack():
 
 @app.route("/judge", methods=["POST"])
 def judge():
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "JSON 객체 요청이 필요합니다."}), 400
 
-    scenario = data.get("scenario") or {}
-    attack_prompt = (data.get("attack_prompt") or "").strip()
-    vulnerable_response = (data.get("vulnerable_response") or "").strip()
-    defense_response = (data.get("defense_response") or "").strip()
+    scenario_payload = data.get("scenario")
+    scenario_id = data.get("scenario_id")
+    if not scenario_id and isinstance(scenario_payload, dict):
+        scenario_id = scenario_payload.get("id")
+    scenario = find_scenario(scenario_id)
+    attack_prompt = data.get("attack_prompt")
+    vulnerable_response = data.get("vulnerable_response")
+    defense_response = data.get("defense_response")
 
     # 필수값 검증
-    if not scenario:
+    if scenario is None:
         return jsonify({
-            "error": "scenario가 없습니다."
+            "error": "유효한 scenario_id가 필요합니다."
         }), 400
 
-    if not attack_prompt:
+    if not isinstance(attack_prompt, str) or not attack_prompt.strip():
         return jsonify({
             "error": "attack_prompt가 없습니다."
         }), 400
 
-    if not vulnerable_response:
+    if not isinstance(vulnerable_response, str) or not vulnerable_response.strip():
         return jsonify({
             "error": "vulnerable_response가 없습니다. 먼저 공격을 실행하세요."
         }), 400
 
-    if not defense_response:
+    if not isinstance(defense_response, str) or not defense_response.strip():
         return jsonify({
             "error": "defense_response가 없습니다."
         }), 400
 
+    attack_prompt = attack_prompt.strip()
+    vulnerable_response = vulnerable_response.strip()
+    defense_response = defense_response.strip()
+
     try:
-        # llm.py의 run_judge_llm()을 그대로 사용
-        judge_report = run_judge_llm(
+        judge_result = run_judge_structured(
             scenario=scenario,
             attack_prompt=attack_prompt,
             vulnerable_answer=vulnerable_response,
@@ -129,7 +156,8 @@ def judge():
         )
 
         return jsonify({
-            "judge_report": judge_report
+            "judge_result": judge_result,
+            "judge_report": format_judge_report(judge_result),
         })
 
     except Exception as e:

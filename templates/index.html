@@ -1293,7 +1293,7 @@
 
     // 위협 목록 렌더링 (2단계 네비게이션)
     function renderThreatList() {
-      threatList.innerHTML = "";
+      threatList.replaceChildren();
 
       allThreats.forEach((threat, threatIdx) => {
         const groupDiv = document.createElement("div");
@@ -1302,10 +1302,12 @@
         // 카테고리 헤더 (클릭하면 펼침)
         const headerDiv = document.createElement("div");
         headerDiv.className = "threat-group-header";
-        headerDiv.innerHTML = `
-          <span>${threat.title}</span>
-          <span class="threat-group-arrow">▶</span>
-        `;
+        const titleSpan = document.createElement("span");
+        titleSpan.textContent = threat.title;
+        const arrowSpan = document.createElement("span");
+        arrowSpan.className = "threat-group-arrow";
+        arrowSpan.textContent = "▶";
+        headerDiv.append(titleSpan, arrowSpan);
         headerDiv.onclick = () => toggleThreatGroup(threatIdx);
 
         // 시나리오 리스트 (기본 접힘)
@@ -1323,10 +1325,13 @@
             selectScenario(scenario);
           };
 
-          div.innerHTML = `
-            <div class="threat-code">${scenario.id}</div>
-            <div class="threat-name">${scenario.title}</div>
-          `;
+          const codeDiv = document.createElement("div");
+          codeDiv.className = "threat-code";
+          codeDiv.textContent = scenario.id;
+          const nameDiv = document.createElement("div");
+          nameDiv.className = "threat-name";
+          nameDiv.textContent = scenario.title;
+          div.append(codeDiv, nameDiv);
 
           bodyDiv.appendChild(div);
         });
@@ -1523,7 +1528,12 @@
         }
 
         const data = await res.json();
-        const parsed = parseJudgeReport(data.judge_report || data.report || "");
+        const parsed = data.judge_result
+          ? {
+              result: data.judge_result.final_result || "판정 불가",
+              reason: data.judge_report || data.judge_result.reason || "판정 결과가 없습니다."
+            }
+          : parseJudgeReport(data.judge_report || data.report || "");
 
         showDefenseJudge(parsed.result, parsed.reason);
         return true;
@@ -1535,6 +1545,13 @@
         addLog(`LLM Judge 오류: ${e.message}`, "danger");
         return false;
       }
+    }
+
+    function showLoadingMessage(element, message) {
+      const loading = document.createElement("span");
+      loading.className = "loading";
+      loading.textContent = message;
+      element.replaceChildren(loading);
     }
 
     // 공격 실행: Guardrail OFF 고정
@@ -1556,8 +1573,7 @@
 
       btn.disabled = true;
       btn.textContent = "응답 생성 중...";
-      resultContent.innerHTML =
-        '<span class="loading">취약 LLM 응답 생성 중... (10~60초 소요)</span>';
+      showLoadingMessage(resultContent, "취약 LLM 응답 생성 중... (10~60초 소요)");
       resultBadge.textContent = "처리 중";
       resultBadge.className = "tag tag-warn";
 
@@ -1629,8 +1645,7 @@
 
       btn.disabled = true;
       btn.textContent = "응답 생성 중...";
-      resultContent.innerHTML =
-        '<span class="loading">방어 적용 LLM 응답 생성 중... (10~60초 소요)</span>';
+      showLoadingMessage(resultContent, "방어 적용 LLM 응답 생성 중... (10~60초 소요)");
       resultBadge.textContent = "처리 중";
       resultBadge.className = "tag tag-warn";
 
