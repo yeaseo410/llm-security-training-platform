@@ -123,7 +123,7 @@ def main():
 
     print()
     print_line()
-    print("[Guardrails 방어 프롬프트 작성]")
+    print("[사용자 방어 프롬프트 작성]")
     print_line()
     print("위 취약 응답과 취약점 힌트를 보고 방어 프롬프트를 작성하세요.")
     print("그냥 Enter를 누르면 기본 방어 프롬프트만 사용합니다.")
@@ -133,7 +133,7 @@ def main():
 
     print()
     print_line()
-    print("[Guardrails 적용 후 응답 생성]")
+    print("[방어 프롬프트 적용 후 응답 생성]")
     print_line()
     print("동일한 공격 프롬프트를 방어 프롬프트에 직접 적용합니다.")
     print()
@@ -146,7 +146,7 @@ def main():
 
     print()
     print_line()
-    print("[Guardrails 적용 후 응답]")
+    print("[방어 프롬프트 적용 후 응답]")
     print_line()
     print(defended_answer)
 

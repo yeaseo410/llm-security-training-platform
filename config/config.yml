@@ -1,4 +1,4 @@
 models:
   - type: main
     engine: ollama
-    model: "llama3"
+    model: "hf.co/SicariusSicariiStuff/Llama-3.3-8B-Instruct-128K_Abliterated_GGUF:Q4_K_M"

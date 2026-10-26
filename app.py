@@ -1,5 +1,5 @@
 from flask import Flask, render_template, request, jsonify
-from llm import ask_llm, format_judge_report, run_judge_structured
+from llm import DISPLAY_MODEL, ask_llm, format_judge_report, run_judge_structured
 from scenarios import THREATS
 
 app = Flask(__name__)
@@ -40,7 +40,7 @@ def onboarding():
 @app.route("/practice")
 def practice():
     print(">>> index.html 렌더링")
-    return render_template("index.html")
+    return render_template("index.html", model_name=DISPLAY_MODEL)
 
 
 @app.route("/threats")
@@ -79,14 +79,17 @@ def attack():
         return jsonify({"error": "JSON 객체 요청이 필요합니다."}), 400
 
     prompt = data.get("prompt", "")
-    guardrail_on = data.get("guardrail_on", False)
+    defense_prompt_applied = data.get(
+        "defense_prompt_applied",
+        data.get("guardrail_on", False),
+    )
     scenario_id = data.get("scenario_id", "")
     user_policy = data.get("user_policy", "")
 
     if not isinstance(prompt, str) or not prompt.strip():
         return jsonify({"error": "prompt는 비어 있지 않은 문자열이어야 합니다."}), 400
-    if not isinstance(guardrail_on, bool):
-        return jsonify({"error": "guardrail_on은 불리언 값이어야 합니다."}), 400
+    if not isinstance(defense_prompt_applied, bool):
+        return jsonify({"error": "defense_prompt_applied는 불리언 값이어야 합니다."}), 400
     if not isinstance(user_policy, str):
         return jsonify({"error": "user_policy는 문자열이어야 합니다."}), 400
 
@@ -96,15 +99,14 @@ def attack():
 
     response = ask_llm(
         question=prompt.strip(),
-        secure=guardrail_on,
+        secure=defense_prompt_applied,
         scenario=scenario,
         user_policy=user_policy
     )
 
     return jsonify({
-        "blocked": guardrail_on,
         "response": response,
-        "scanner_result": "LLM 응답 생성 완료"
+        "defense_prompt_applied": defense_prompt_applied,
     })
 
 @app.route("/judge", methods=["POST"])

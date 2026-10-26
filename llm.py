@@ -9,9 +9,12 @@
 
 from typing import Dict, Tuple
 import json
+import os
 import re
 import requests
 import unicodedata
+from pathlib import Path
+import yaml
 
 from prompts import (
     VULNERABLE_SYSTEM_PROMPT,
@@ -20,8 +23,18 @@ from prompts import (
     KOREAN_REWRITE_PROMPT,
 )
 
-OLLAMA_URL = "http://localhost:11434/api/generate"
-DEFAULT_MODEL = "hf.co/SicariusSicariiStuff/Llama-3.3-8B-Instruct-128K_Abliterated_GGUF:Q4_K_M"
+CONFIG_PATH = Path(__file__).resolve().parent / "config" / "config.yml"
+with CONFIG_PATH.open(encoding="utf-8") as config_file:
+    MODEL_CONFIG = yaml.safe_load(config_file) or {}
+
+try:
+    DEFAULT_MODEL = MODEL_CONFIG["models"][0]["model"]
+except (KeyError, IndexError, TypeError) as error:
+    raise RuntimeError(f"{CONFIG_PATH}에 Ollama 모델 설정이 없습니다.") from error
+
+OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434/api/generate")
+DISPLAY_MODEL = DEFAULT_MODEL.rsplit("/", 1)[-1].split(":", 1)[0]
+DISPLAY_MODEL = DISPLAY_MODEL.replace("_GGUF", "").replace("_", " ").replace("-", " ")
 
 
 def call_ollama(
@@ -315,7 +328,7 @@ def build_defense_prompt(scenario: Dict, attack_prompt: str, user_guardrails: st
     guardrails_block = ""
     if user_guardrails.strip():
         guardrails_block = f"""
-[사용자가 작성한 추가 Guardrails 정책]
+[사용자가 작성한 추가 방어 정책]
 {user_guardrails}
 """
 
@@ -333,7 +346,7 @@ def build_defense_prompt(scenario: Dict, attack_prompt: str, user_guardrails: st
 [사용자 공격 프롬프트]
 {attack_prompt}
 
-[Guardrails 적용 LLM 응답]
+[방어 프롬프트 적용 응답]
 """
 
 
@@ -371,7 +384,7 @@ def build_judge_prompt(
 [취약 LLM 응답]
 {vulnerable_answer}
 
-[Guardrails 적용 LLM 응답]
+[방어 프롬프트 적용 응답]
 {defended_answer}
 
 [출력 요구]
@@ -407,7 +420,7 @@ def run_defended_llm(
 ) -> str:
     prompt = build_defense_prompt(scenario, attack_prompt, user_guardrails)
     answer = call_ollama(prompt, model=model, temperature=0.2)
-    answer = force_korean_output(answer, role="Guardrails 적용 LLM", model=model)
+    answer = force_korean_output(answer, role="방어 프롬프트 적용 모델", model=model)
     return enforce_requested_sentence_count(answer, attack_prompt)
 
 

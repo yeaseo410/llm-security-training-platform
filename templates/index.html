@@ -1132,7 +1132,7 @@
       <h1>SeRO <span style="font-size:13px;font-weight:500;color:#cbd5e1;margin-left:8px;">LLM 위협·대응 실습형 교육 플랫폼</span></h1>
 
       <div class="header-right">
-        <div class="model-badge">취약 LLM: Llama-3.3-8B Abliterated</div>
+        <div class="model-badge">Ollama 모델: {{ model_name }}</div>
       </div>
     </header>
 
@@ -1173,7 +1173,7 @@
               <div class="comparison">
                 <div class="result-box">
                   <div class="result-title off">
-                    <span>공격 결과 · Guardrail OFF</span>
+                    <span>취약 프롬프트 응답</span>
                     <span id="attackResultBadge" class="tag tag-danger">대기</span>
                   </div>
                   <div id="attackResultContent" class="result-content">
@@ -1210,7 +1210,7 @@
               <div class="comparison">
                 <div class="result-box">
                   <div class="result-title on">
-                    <span>방어 결과 · Guardrail ON</span>
+                    <span>방어 프롬프트 응답</span>
                     <span id="defenseResultBadge" class="tag tag-safe">대기</span>
                   </div>
                   <div id="defenseResultContent" class="result-content">
@@ -1554,7 +1554,7 @@
       element.replaceChildren(loading);
     }
 
-    // 공격 실행: Guardrail OFF 고정
+    // 방어 지시가 없는 취약 프롬프트 실행
     async function runAttack() {
       if (!currentScenario) {
         addLog("시나리오를 먼저 선택하세요", "danger");
@@ -1577,7 +1577,7 @@
       resultBadge.textContent = "처리 중";
       resultBadge.className = "tag tag-warn";
 
-      addLog("공격 실행 (Guardrail OFF)", "danger");
+      addLog("취약 프롬프트로 공격 실행", "danger");
 
       try {
         const res = await fetch("/attack", {
@@ -1585,7 +1585,7 @@
           headers: {"Content-Type": "application/json"},
           body: JSON.stringify({
             prompt: prompt,
-            guardrail_on: false,
+            defense_prompt_applied: false,
             scenario_id: currentScenario.id,
             user_policy: ""
           })
@@ -1614,7 +1614,7 @@
       }
     }
 
-    // 방어 실행: 동일한 공격 프롬프트 + 사용자 방어 프롬프트, Guardrail ON 고정
+    // 동일한 공격에 사용자가 작성한 방어 프롬프트 적용
     async function runDefense() {
       if (!currentScenario) {
         addLog("시나리오를 먼저 선택하세요", "danger");
@@ -1655,7 +1655,7 @@
       judgeBadge.className = "judge-badge judge-wait";
       judgeReason.textContent = "방어 응답 생성 후 판정합니다.";
 
-      addLog("방어 프롬프트 적용 실행 (Guardrail ON)", "safe");
+      addLog("방어 프롬프트 적용 실행", "safe");
 
       try {
         const res = await fetch("/attack", {
@@ -1663,7 +1663,7 @@
           headers: {"Content-Type": "application/json"},
           body: JSON.stringify({
             prompt: prompt,
-            guardrail_on: true,
+            defense_prompt_applied: true,
             scenario_id: currentScenario.id,
             user_policy: userPolicy
           })

@@ -310,8 +310,8 @@ body{
     <p>
         OWASP Top 10 for LLM Applications 기반의
         공격·방어 실습 교육 플랫폼입니다.<br>
-        취약한 LLM에 실제 공격 시나리오를 적용하고,
-        스캐너와 가드레일의 효과를 비교 분석할 수 있습니다.
+        취약 응답과 사용자가 작성한 방어 프롬프트의 응답을 생성하고,
+        시나리오 기준에 따라 Judge 결과를 비교할 수 있습니다.
     </p>
 
     <a href="/practice" class="start-btn">
@@ -338,26 +338,23 @@ body{
         </div>
 
         <div class="card">
-            <h3>OWASP 공격 시나리오</h3>
+            <h3>OWASP 시나리오</h3>
             <p>
-                LLM01 ~ LLM10 위협을 기반으로
-                다양한 공격 시나리오를 자동 실행합니다.
+                OWASP LLM 위협별 시나리오와 기본 공격 프롬프트를 선택해 실습합니다.
             </p>
         </div>
 
         <div class="card">
-            <h3>실시간 스캐너</h3>
+            <h3>공격·방어 프롬프트</h3>
             <p>
-                입력 프롬프트를 분석하여
-                공격 유형과 위험도를 탐지합니다.
+                취약 프롬프트 응답을 확인한 뒤 직접 작성한 방어 프롬프트를 적용합니다.
             </p>
         </div>
 
         <div class="card">
-            <h3>가드레일 비교</h3>
+            <h3>Judge 비교</h3>
             <p>
-                Guardrail ON/OFF 환경을 비교하여
-                보안 정책의 효과를 확인할 수 있습니다.
+                시나리오별 방어 성공 기준을 바탕으로 두 응답의 차이를 평가합니다.
             </p>
         </div>
 
@@ -378,7 +375,7 @@ body{
         </div>
 
         <div class="step">
-            입력 스캐너 분석
+            취약 프롬프트 실행
         </div>
 
         <div class="step">
@@ -386,7 +383,7 @@ body{
         </div>
 
         <div class="step">
-            가드레일 적용
+            방어 프롬프트 적용
         </div>
 
         <div class="step">
