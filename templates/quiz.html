@@ -117,13 +117,14 @@
     [hidden] { display: none !important; }
 
     @media (max-width: 640px) {
-      header { padding: 12px 16px; }
+      header { padding: 12px 16px; flex-wrap: wrap; }
       main { width: min(100% - 20px, 980px); margin-top: 14px; }
       .filters { grid-template-columns: 1fr; }
       .panel-heading, .panel-body { padding: 17px; }
       .question-text { font-size: 17px; }
       .result-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .nav { gap: 10px; }
+      .nav { gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+      header h1 span { display: none; }
     }
   </style>
 </head>
@@ -131,6 +132,7 @@
   <header>
     <h1>SeRO <span style="font-size:13px;font-weight:500;color:#cbd5e1;margin-left:8px;">이론 퀴즈</span></h1>
     <nav class="nav" aria-label="주요 메뉴">
+      <a href="{{ url_for('onboarding') }}">교육 홈</a>
       <a href="/practice">공격·방어 실습</a>
       <a href="/quiz" aria-current="page">이론 퀴즈</a>
     </nav>

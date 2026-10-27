@@ -536,6 +536,29 @@
         grid-template-columns: 1fr;
       }
     }
+
+    @media (max-width: 760px) {
+      header {
+        height: auto;
+        min-height: 64px;
+        padding: 12px 16px;
+        flex-wrap: wrap;
+      }
+
+      header h1 span {
+        display: none;
+      }
+
+      .header-right {
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+
+      .model-badge {
+        display: none;
+      }
+    }
   
 
     /* =========================================================
@@ -1145,6 +1168,7 @@
 
       <div class="header-right">
         <div class="model-badge">Ollama 모델: {{ model_name }}</div>
+        <a class="quiz-nav-link" href="{{ url_for('onboarding') }}">교육 홈</a>
         <a class="quiz-nav-link" href="/quiz">이론 퀴즈</a>
       </div>
     </header>
