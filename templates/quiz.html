@@ -212,7 +212,7 @@
         <div id="resultList" class="result-list"></div>
         <div class="actions">
           <button id="retryButton" type="button">같은 조건으로 다시 풀기</button>
-          <a class="button-link button-secondary" href="/practice">실습으로 돌아가기</a>
+          <button id="newQuizButton" class="button-secondary" type="button">새 조건으로 퀴즈 설정</button>
         </div>
       </div>
     </section>
@@ -574,6 +574,20 @@
             applyQuizSettings(lastSettings);
           }
           startQuiz();
+        });
+        document.getElementById("newQuizButton").addEventListener("click", () => {
+          sessionStorage.removeItem("seroQuizSessionId");
+          sessionId = null;
+          currentQuestion = null;
+          currentFeedback = null;
+          document.getElementById("resultView").hidden = true;
+          document.getElementById("questionView").hidden = true;
+          document.getElementById("startView").hidden = false;
+          setError("startError", "");
+          if (lastSettings) {
+            applyQuizSettings(lastSettings);
+          }
+          document.getElementById("startView").scrollIntoView({behavior: "smooth", block: "start"});
         });
         updateCategoryOptions();
         const savedSessionId = sessionStorage.getItem("seroQuizSessionId");

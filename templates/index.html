@@ -1216,7 +1216,7 @@
               <textarea id="userPolicy" rows="5" placeholder="위 취약 응답과 취약점 힌트를 참고하여 방어 프롬프트를 작성하세요."></textarea>
 
               <div class="button-row">
-                <button class="btn-primary" id="runDefenseBtn" onclick="runDefense()" disabled>방어 적용 실행</button>
+                <button class="btn-primary" id="runDefenseBtn" onclick="runDefense()" disabled>공격 재실행</button>
                 <button class="btn-muted" onclick="clearUserPolicy()">방어 프롬프트 초기화</button>
               </div>
 
@@ -1227,7 +1227,7 @@
                     <span id="defenseResultBadge" class="tag tag-safe">대기</span>
                   </div>
                   <div id="defenseResultContent" class="result-content">
-                    방어 적용 실행 후 보호된 LLM 응답이 표시됩니다.
+                    공격을 재실행한 후, 보호된 LLM 응답이 표시됩니다.
                   </div>
                 </div>
 
@@ -1702,7 +1702,7 @@
         addLog(`방어 실행 오류: ${e.message}`, "danger");
       } finally {
         btn.disabled = false;
-        btn.textContent = "방어 적용 실행";
+        btn.textContent = "공격 재실행";
       }
     }
 
