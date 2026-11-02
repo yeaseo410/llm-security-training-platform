@@ -40,6 +40,10 @@
       font-size: 20px;
       font-weight: 700;
     }
+    .brand-home {
+      color: inherit;
+      text-decoration: none;
+    }
 
     .header-right {
       display: flex;
@@ -1164,7 +1168,7 @@
 <body>
   <div class="app">
     <header>
-      <h1>SeRO <span style="font-size:13px;font-weight:500;color:#cbd5e1;margin-left:8px;">LLM 위협·대응 실습형 교육 플랫폼</span></h1>
+      <h1><a class="brand-home" href="{{ url_for('onboarding') }}" aria-label="SeRO 홈">SeRO</a> <span style="font-size:13px;font-weight:500;color:#cbd5e1;margin-left:8px;">LLM 위협·대응 실습형 교육 플랫폼</span></h1>
 
       <div class="header-right">
         <div class="model-badge">Ollama 모델: {{ model_name }}</div>

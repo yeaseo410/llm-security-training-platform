@@ -69,10 +69,15 @@ class QuizApiTests(unittest.TestCase):
         self.assertEqual([version["count"] for version in options.json["versions"]], [50, 50])
         quiz_page = self.client.get("/quiz")
         self.assertEqual(quiz_page.status_code, 200)
+        self.assertIn(b'href="/" aria-label="SeRO \xed\x99\x88">SeRO</a>', quiz_page.data)
         self.assertIn("바로 실습해보기".encode("utf-8"), quiz_page.data)
         self.assertIn("홈으로 돌아가기".encode("utf-8"), quiz_page.data)
-        self.assertEqual(self.client.get("/practice").status_code, 200)
-        self.assertEqual(self.client.get("/").status_code, 200)
+        practice_page = self.client.get("/practice")
+        self.assertEqual(practice_page.status_code, 200)
+        self.assertIn(b'href="/" aria-label="SeRO \xed\x99\x88">SeRO</a>', practice_page.data)
+        home_page = self.client.get("/")
+        self.assertEqual(home_page.status_code, 200)
+        self.assertIn(b'href="/" aria-label="SeRO \xed\x99\x88"', home_page.data)
 
     def test_start_filters_and_hides_answers(self):
         response = self.start_quiz(question_type="SHORT", question_count="ALL")
