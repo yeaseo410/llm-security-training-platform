@@ -67,7 +67,10 @@ class QuizApiTests(unittest.TestCase):
         options = self.client.get("/api/quiz/options")
         self.assertEqual(options.status_code, 200)
         self.assertEqual([version["count"] for version in options.json["versions"]], [50, 50])
-        self.assertEqual(self.client.get("/quiz").status_code, 200)
+        quiz_page = self.client.get("/quiz")
+        self.assertEqual(quiz_page.status_code, 200)
+        self.assertIn("바로 실습해보기".encode("utf-8"), quiz_page.data)
+        self.assertIn("홈으로 돌아가기".encode("utf-8"), quiz_page.data)
         self.assertEqual(self.client.get("/practice").status_code, 200)
         self.assertEqual(self.client.get("/").status_code, 200)
 
@@ -105,6 +108,7 @@ class QuizApiTests(unittest.TestCase):
         self.assertEqual(submitted.status_code, 200)
         self.assertFalse(submitted.json["result"]["is_correct"])
         self.assertIn("source", submitted.json["result"])
+        self.assertNotIn("page", submitted.json["result"]["source"])
         self.assertEqual(
             self.client.post(
                 "/api/quiz/answer",
@@ -138,6 +142,7 @@ class QuizApiTests(unittest.TestCase):
         self.assertEqual(result.json["retry_settings"]["question_type"], "MIXED")
         self.assertEqual(result.json["retry_settings"]["question_count"], 5)
         self.assertTrue(all(item["source"]["url"] for item in result.json["questions"]))
+        self.assertTrue(all("page" not in item["source"] for item in result.json["questions"]))
 
     def test_legacy_practice_api_still_works(self):
         with patch("app.ask_llm", return_value="모의 응답") as model:

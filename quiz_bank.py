@@ -88,7 +88,6 @@ def _load_questions():
                     "document": CATALOG[version]["document"],
                     "category": category["code"],
                     "section": source_section,
-                    "page": CATALOG[version]["page_reference"],
                     "url": _source_url(version, category),
                 }
 

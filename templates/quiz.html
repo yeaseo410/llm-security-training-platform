@@ -170,7 +170,8 @@
         <p id="filterNote" class="filter-note"></p>
         <div class="actions">
           <button id="startButton" type="button">퀴즈 시작</button>
-          <a class="button-link button-secondary" href="/practice">실습으로 돌아가기</a>
+          <a class="button-link button-secondary" href="{{ url_for('practice') }}">바로 실습해보기</a>
+          <a class="button-link button-secondary" href="{{ url_for('onboarding') }}">홈으로 돌아가기</a>
         </div>
         <p id="startError" class="error" role="alert"></p>
       </div>
@@ -415,7 +416,7 @@
       document.getElementById("explanation").textContent = result.explanation;
       const sourceLink = document.getElementById("sourceLink");
       sourceLink.href = source.url;
-      sourceLink.textContent = `${source.document} · ${source.category} · ${source.section} · ${source.page}`;
+      sourceLink.textContent = `${source.document} · ${source.category} · ${source.section}`;
     }
 
     async function restoreSession(id) {
@@ -548,7 +549,7 @@
         source.href = question.source.url;
         source.target = "_blank";
         source.rel = "noopener noreferrer";
-        source.textContent = `근거: ${question.source.document} · ${question.source.section} · ${question.source.page}`;
+        source.textContent = `근거: ${question.source.document} · ${question.source.category} · ${question.source.section}`;
         item.append(heading, prompt, userAnswer, correctAnswer, explanation, source);
         list.appendChild(item);
       });

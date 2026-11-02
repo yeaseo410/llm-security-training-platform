@@ -3,7 +3,6 @@
     "version_label": "OWASP Top 10 for LLM Applications 2025",
     "document": "OWASP Top 10 for LLM Applications 2025 (공식 한국어 번역)",
     "document_url": "https://github.com/OWASP/www-project-top-10-for-large-language-model-applications/tree/main/2_0_vulns/translations/ko-KR",
-    "page_reference": "공식 웹 Markdown 문서; PDF 쪽수 미확인",
     "categories": [
       {"key":"LLM01","code":"LLM01:2025","name":"Prompt Injection","name_ko":"프롬프트 인젝션","file":"LLM01_PromptInjection.md"},
       {"key":"LLM02","code":"LLM02:2025","name":"Sensitive Information Disclosure","name_ko":"민감 정보 공개","file":"LLM02_SensitiveInformationDisclosure.md"},
@@ -21,7 +20,6 @@
     "version_label": "OWASP GenAI LLM Top 10 2026 v1.0",
     "document": "OWASP GenAI LLM Top 10 2026 v1.0 (영어 원문, final)",
     "document_url": "https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/tree/main/2026/final",
-    "page_reference": "공식 웹 Markdown 문서; PDF 쪽수 미확인",
     "categories": [
       {"key":"LLM01","code":"LLM01:2026","name":"Prompt Injection","name_ko":"프롬프트 인젝션","file":"LLM01_PromptInjection.md"},
       {"key":"LLM02","code":"LLM02:2026","name":"Sensitive Information Disclosure","name_ko":"민감 정보 공개","file":"LLM02_SensitiveInformationDisclosure.md"},
