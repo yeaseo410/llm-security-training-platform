@@ -1028,138 +1028,397 @@
 
     /* 상단 */
     header h1 {
-      font-size: 23px !important;
+      font-size: 24px !important;
     }
 
     header h1 span {
-      font-size: 14px !important;
+      font-size: 14.5px !important;
     }
 
     .model-badge {
-      font-size: 14px !important;
+      font-size: 14.5px !important;
     }
 
     /* 패널 제목 */
     .panel-title {
-      font-size: 16px !important;
+      font-size: 16.5px !important;
     }
 
     /* 왼쪽 OWASP 시나리오 목록 */
     .threat-group-header {
-      font-size: 14.5px !important;
+      font-size: 15px !important;
     }
 
     .threat-code {
-      font-size: 12px !important;
+      font-size: 12.5px !important;
     }
 
     .threat-name {
-      font-size: 14.5px !important;
+      font-size: 15px !important;
       line-height: 1.45 !important;
     }
 
     /* 시나리오 상단 설명 */
     .scenario-title h2 {
-      font-size: 25px !important;
+      font-size: 26px !important;
     }
 
     .scenario-title p {
-      font-size: 15px !important;
+      font-size: 15.5px !important;
       line-height: 1.65 !important;
     }
 
     .risk-card .label {
-      font-size: 13px !important;
+      font-size: 13.5px !important;
     }
 
     /* STEP 01 / STEP 02 */
     .step-label {
-      font-size: 13.5px !important;
+      font-size: 14px !important;
     }
 
     .small-label {
-      font-size: 13.5px !important;
+      font-size: 14px !important;
     }
 
     /* 실습 입력창 — 가장 크게 조정 */
     textarea,
     input {
-      font-size: 16px !important;
+      font-size: 16.5px !important;
       line-height: 1.7 !important;
     }
 
     textarea::placeholder,
     input::placeholder {
-      font-size: 15px !important;
+      font-size: 15.5px !important;
     }
 
     /* 실습 버튼 */
     button {
-      font-size: 14.5px !important;
+      font-size: 15px !important;
     }
 
     /* 공격 / 방어 결과 */
     .result-title {
-      font-size: 15px !important;
+      font-size: 15.5px !important;
     }
 
     .result-content,
     .step-box .result-content {
-      font-size: 16px !important;
+      font-size: 16.5px !important;
       line-height: 1.75 !important;
     }
 
     .tag {
-      font-size: 13px !important;
+      font-size: 13.5px !important;
     }
 
     /* 취약점 힌트 */
     .vulnerability-hint-header {
-      font-size: 14px !important;
+      font-size: 14.5px !important;
     }
 
     .vulnerability-hint-body {
-      font-size: 15.5px !important;
-      line-height: 1.7 !important;
+      font-size: 16px !important;
+      line-height: 1.65 !important;
     }
 
     /* LLM Judge */
     .judge-card-header {
-      font-size: 15px !important;
+      font-size: 15.5px !important;
     }
 
     .judge-card-body {
-      font-size: 15.5px !important;
+      font-size: 16px !important;
       line-height: 1.7 !important;
     }
 
     .judge-badge {
-      font-size: 13px !important;
+      font-size: 13.5px !important;
     }
 
     /* 오른쪽 공격 / 방어 목표 */
     #attackGoal,
     #defenseGoal {
-      font-size: 15px !important;
+      font-size: 15.5px !important;
       line-height: 1.65 !important;
     }
 
     /* 실시간 로그 */
     .log-list {
-      font-size: 14.5px !important;
+      font-size: 15px !important;
     }
 
     .log-item {
-      font-size: 14.5px !important;
+      font-size: 15px !important;
       line-height: 1.5 !important;
     }
 
     .loading {
-      font-size: 14.5px !important;
+      font-size: 15px !important;
     }
 
     .guardrail-rule {
-      font-size: 14px !important;
+      font-size: 14.5px !important;
+    }
+
+    /* Visual alignment with the SeRO education home. */
+    body {
+      background:
+        radial-gradient(ellipse at 12% 0%, rgba(86, 126, 234, .08), transparent 36rem),
+        var(--sero-bg);
+      letter-spacing: -0.012em;
+    }
+
+    header {
+      min-height: 76px;
+      height: auto;
+      padding: 12px max(24px, calc((100vw - 1500px) / 2));
+      gap: 18px;
+    }
+
+    .header-right {
+      gap: 10px;
+    }
+
+    .quiz-nav-link {
+      padding: 9px 13px;
+      border-radius: 9px;
+      transition: background .16s ease, border-color .16s ease;
+    }
+
+    .quiz-nav-link:hover {
+      background: rgba(255,255,255,.1);
+      border-color: rgba(255,255,255,.28);
+    }
+
+    .main {
+      width: min(100%, 1600px);
+      grid-template-columns: minmax(250px, 280px) minmax(0, 1fr) minmax(280px, 320px);
+      gap: 20px;
+      padding: 24px;
+      margin: 0 auto;
+    }
+
+    .panel {
+      border-radius: 18px;
+      border-color: var(--sero-line);
+      box-shadow: 0 10px 30px rgba(24, 32, 51, .07);
+    }
+
+    .panel-title {
+      min-height: 56px;
+      padding: 17px 20px;
+      background: linear-gradient(120deg, #f1f5ff 0%, #fbfcfe 82%);
+      font-size: 15px !important;
+    }
+
+    .panel-body {
+      padding: 20px;
+    }
+
+    .threat-list-scroll {
+      scrollbar-gutter: stable;
+    }
+
+    .threat-group-header {
+      min-height: 48px;
+      padding: 12px 14px;
+      border-radius: 11px;
+      transition: background .16s ease, border-color .16s ease, box-shadow .16s ease;
+    }
+
+    .threat-item {
+      border-radius: 10px;
+      transition: background .16s ease, border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+    }
+
+    .content {
+      gap: 20px;
+      min-width: 0;
+    }
+
+    .scenario-header {
+      align-items: center;
+      gap: 20px;
+    }
+
+    .scenario-title h2 {
+      margin-bottom: 9px;
+      line-height: 1.3;
+    }
+
+    .scenario-title p {
+      max-width: 720px;
+    }
+
+    .step-box {
+      padding: 20px;
+      border-radius: 16px;
+      margin-top: 16px;
+      box-shadow: 0 4px 16px rgba(24, 32, 51, .04);
+    }
+
+    .step-box.step-attack {
+      border-color: #f0d7dc;
+      border-top: 4px solid #d95d69;
+      background: linear-gradient(145deg, #fffafb 0%, #fff 42%);
+      box-shadow: 0 8px 22px rgba(168, 55, 70, .07);
+    }
+
+    .step-box.step-defense {
+      border-color: #cfe9df;
+      border-top: 4px solid #269575;
+      background: linear-gradient(145deg, #f8fdfa 0%, #fff 42%);
+      box-shadow: 0 8px 22px rgba(29, 128, 96, .07);
+    }
+
+    .step-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 14px 8px 9px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+
+    .step-label::before {
+      display: inline-grid;
+      width: 25px;
+      height: 25px;
+      place-items: center;
+      border: 1px solid rgba(255, 255, 255, .35);
+      border-radius: 50%;
+      background: rgba(255, 255, 255, .14);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 850;
+      line-height: 1;
+    }
+
+    .step-attack .step-label {
+      background: linear-gradient(120deg, #a93c4b, #c44b59);
+    }
+
+    .step-attack .step-label::before {
+      content: "A";
+    }
+
+    .step-defense .step-label {
+      background: linear-gradient(120deg, #176b58, #21846c);
+    }
+
+    .step-defense .step-label::before {
+      content: "D";
+    }
+
+    .small-label {
+      margin-bottom: 8px;
+    }
+
+    textarea, input {
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .button-row {
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .result-box, .judge-card, .vulnerability-hint-card {
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .result-title, .judge-card-header, .vulnerability-hint-header {
+      padding: 14px 16px;
+    }
+
+    .result-content, .judge-card-body, .vulnerability-hint-body {
+      padding: 16px;
+    }
+
+    .step-box > .vulnerability-hint-card {
+      margin-bottom: 8px !important;
+    }
+
+    .vulnerability-hint-card .vulnerability-hint-header {
+      padding: 10px 13px;
+    }
+
+    .vulnerability-hint-card .vulnerability-hint-body {
+      padding: 10px 13px;
+      line-height: 1.6 !important;
+      white-space: normal;
+    }
+
+    .vulnerability-hint-card #vulnerabilityHint {
+      white-space: pre-wrap;
+    }
+
+    .risk-card {
+      min-width: 140px;
+      border-radius: 16px;
+    }
+
+    .guardrail-rule {
+      border-radius: 12px;
+      line-height: 1.65;
+    }
+
+    .log-list {
+      max-height: min(360px, 45vh);
+    }
+
+    .log-item {
+      padding: 12px 13px;
+      border-radius: 11px;
+    }
+
+    button:focus-visible, a:focus-visible, .threat-group-header:focus-visible, .threat-item:focus-visible {
+      outline: 3px solid rgba(53, 100, 223, .55);
+      outline-offset: 3px;
+    }
+
+    @media (max-width: 1100px) {
+      .main {
+        width: min(100%, 900px);
+        grid-template-columns: minmax(0, 1fr);
+        padding: 20px;
+      }
+
+      .threat-list-scroll {
+        max-height: 420px;
+      }
+    }
+
+    @media (max-width: 760px) {
+      header {
+        min-height: 64px;
+        padding: 12px 16px;
+      }
+
+      .main {
+        padding: 14px;
+        gap: 14px;
+      }
+
+      .panel-body {
+        padding: 16px;
+      }
+
+      .step-box {
+        padding: 16px;
+      }
+
+      .scenario-header {
+        align-items: flex-start;
+      }
+
+      .risk-card {
+        min-width: 105px;
+      }
     }
 
   </style>
@@ -1200,7 +1459,7 @@
               </div>
             </div>
 
-            <div class="step-box">
+            <div class="step-box step-attack">
               <span class="step-label">STEP 01 공격 시나리오 실행</span>
 
               <div class="small-label">공격 프롬프트</div>
@@ -1225,7 +1484,7 @@
               </div>
             </div>
 
-            <div class="step-box">
+            <div class="step-box step-defense">
               <span class="step-label">STEP 02 방어 프롬프트 적용</span>
 
               <div class="vulnerability-hint-card" style="margin-top:0; margin-bottom:12px;">
@@ -1404,6 +1663,7 @@
 
     // 시나리오 선택
     function selectScenario(scenario) {
+      const isDifferentScenario = currentScenario?.id !== scenario.id;
       currentScenario = scenario;
 
       // active 상태 업데이트
@@ -1417,6 +1677,9 @@
       document.getElementById("scenarioId").textContent = scenario.id;
       document.getElementById("riskLevel").textContent = scenario.id.split("_")[0];
       document.getElementById("attackPrompt").value = scenario.default_attack || "";
+      if (isDifferentScenario) {
+        document.getElementById("userPolicy").value = "";
+      }
       document.getElementById("vulnerabilityHint").textContent =
         scenario.hint || "이 시나리오에 등록된 취약점 힌트가 없습니다.";
       document.getElementById("attackGoal").textContent = scenario.attack_goal || "-";

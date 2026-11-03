@@ -78,6 +78,31 @@ class QuizApiTests(unittest.TestCase):
         home_page = self.client.get("/")
         self.assertEqual(home_page.status_code, 200)
         self.assertIn(b'href="/" aria-label="SeRO \xed\x99\x88"', home_page.data)
+        onboarding_page = home_page.data
+        self.assertLess(
+            onboarding_page.index(b"SeRO: Security Role-based Orchestration"),
+            onboarding_page.index(b"LEARN. ATTACK. DEFEND."),
+        )
+        self.assertLess(
+            onboarding_page.index("STEP 05 · REVIEW".encode("utf-8")),
+            onboarding_page.index(b"HANDS-ON LAB"),
+        )
+        self.assertLess(
+            onboarding_page.index("이론 퀴즈 먼저".encode("utf-8")),
+            onboarding_page.index("공격·방어 실습 ↗".encode("utf-8")),
+        )
+        self.assertIn("이론 퀴즈 풀어보기".encode("utf-8"), onboarding_page)
+        self.assertIn(b"SeRO: Security Role-based Orchestration", onboarding_page)
+        self.assertIn("바로 실습해보기".encode("utf-8"), onboarding_page)
+        concept_button = onboarding_page.index("보안 개념부터 배우기".encode("utf-8"))
+        quiz_button = onboarding_page.index("이론 퀴즈 풀어보기".encode("utf-8"))
+        practice_button = onboarding_page.index("바로 실습해보기".encode("utf-8"))
+        self.assertLess(concept_button, quiz_button)
+        self.assertLess(quiz_button, practice_button)
+        self.assertLess(
+            onboarding_page.index("이론 퀴즈 먼저 ↗".encode("utf-8")),
+            onboarding_page.index("실습 안내</a>".encode("utf-8")),
+        )
 
     def test_start_filters_and_hides_answers(self):
         response = self.start_quiz(question_type="SHORT", question_count="ALL")

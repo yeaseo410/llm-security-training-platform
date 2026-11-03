@@ -12,7 +12,7 @@
   <a class="skip-link" href="#education-content">본문으로 바로가기</a>
   <header class="site-header">
     <a class="brand" href="{{ url_for('onboarding') }}" aria-label="SeRO 홈"><span class="brand-mark" aria-hidden="true">S</span>SeRO<span class="brand-caption">LLM SECURITY LAB</span></a>
-    <nav class="header-links" aria-label="서비스 메뉴"><a href="{{ url_for('practice') }}">공격·방어 실습 ↗</a><a href="{{ url_for('quiz_page') }}">이론 퀴즈 ↗</a></nav>
+    <nav class="header-links" aria-label="서비스 메뉴"><a href="{{ url_for('quiz_page') }}">이론 퀴즈 먼저 ↗</a><a href="{{ url_for('practice') }}">공격·방어 실습 ↗</a></nav>
   </header>
   <div class="course-nav-wrap">
     <nav class="course-nav" aria-label="교육 단계">
@@ -26,13 +26,18 @@
   <main id="education-content" class="course-main">
     <p class="course-context"><span id="step-position" aria-live="polite">STEP 01 / 05</span><span>원하는 단계부터 자유롭게 학습하세요.</span></p>
     <section id="intro" class="education-step" aria-labelledby="intro-title">
+      <article class="card intro-sero-card">
+        <span class="pill">SeRO란?</span>
+        <h2>SeRO: Security Role-based Orchestration</h2>
+        <p>SeRO는 보안 역할 기반 오케스트레이션을 뜻합니다. 취약 응답을 확인하는 역할, 방어 정책을 적용하는 역할, 결과를 평가하는 역할을 한 실습 흐름으로 연결해 응답의 차이를 비교하고 보안 판단을 학습하도록 돕습니다.</p>
+      </article>
       <div class="hero">
-        <div class="hero-copy"><p class="eyebrow">LEARN. ATTACK. DEFEND.</p><h1 id="intro-title" tabindex="-1">LLM 보안,<br>직접 실험하며<br><span>이해하는 시간.</span></h1><p class="hero-description">SeRO는 LLM 보안 위협을 배우고, 공격과 방어 전후의 응답을 비교하는 실습형 교육 플랫폼입니다. 개념에서 멈추지 않고 나만의 방어 정책까지 작성해 보세요.</p><div class="actions"><a class="button primary" href="#owasp">보안 개념부터 배우기 →</a><a class="button secondary" href="{{ url_for('practice') }}">바로 실습하기 ↗</a></div><p class="hero-note">사전 지식 없이 시작해도 괜찮습니다.</p></div>
+        <div class="hero-copy"><p class="eyebrow">LEARN. ATTACK. DEFEND.</p><h1 id="intro-title" tabindex="-1">LLM 보안,<br>직접 실험하며<br><span>이해하는 시간.</span></h1><p class="hero-description">SeRO는 LLM 보안 위협을 배우고, 공격과 방어 전후의 응답을 비교하는 실습형 교육 플랫폼입니다. 개념에서 멈추지 않고 나만의 방어 정책까지 작성해 보세요.</p><div class="hero-action-stack"><a class="button primary" href="#owasp">보안 개념부터 배우기 →</a><div class="actions"><a class="button secondary" href="{{ url_for('quiz_page') }}">이론 퀴즈 풀어보기 ↗</a><a class="button secondary" href="{{ url_for('practice') }}">바로 실습해보기 ↗</a></div></div><p class="hero-note">사전 지식 없이 시작해도 괜찮습니다. 퀴즈로 개념을 확인한 뒤 실습으로 이어가 보세요.</p></div>
         <div class="lab-preview" aria-label="SeRO 학습 과정 미리보기"><div class="preview-top"><span class="status-dot"></span> SeRO · LEARNING LAB<span>미리보기</span></div><div class="preview-body"><p class="eyebrow">하나의 공격, 두 가지 관점</p><div class="preview-row"><span class="preview-number">01</span><div><strong>공격으로 발견하기</strong><p>입력은 LLM의 응답을 어떻게 바꿀까요?</p></div></div><div class="preview-connector" aria-hidden="true">↓</div><div class="preview-row defense"><span class="preview-number">02</span><div><strong>방어 정책으로 바꿔보기</strong><p>지켜야 할 경계와 안전한 대안을 정합니다.</p></div></div><div class="preview-connector" aria-hidden="true">↓</div><div class="preview-result"><span>COMPARE & LEARN</span><strong>응답과 Judge 평가를 함께 읽기</strong><p>어떤 변화가 있었는지 근거로 확인합니다.</p></div></div><p class="preview-caption">학습 흐름을 보여주는 안내입니다. 실제 LLM 결과가 아닙니다.</p></div>
       </div>
       <div class="section-heading"><p class="eyebrow">WHY SeRO</p><h2>아는 보안에서, 해보는 보안으로</h2><p>LLM을 더 잘 활용하려면, 답변이 만들어지는 과정의 위험도 이해해야 합니다.</p></div>
       <div class="card-grid three"><article class="card"><span class="card-index">01 / 배경</span><h3>그럴듯한 답변도 확인이 필요해요</h3><p>LLM은 입력에 섞인 지시에 영향을 받거나, 민감한 정보와 잘못된 내용을 답할 수 있습니다. 자연스러운 문장과 안전한 응답은 따로 살펴봐야 합니다.</p></article><article class="card"><span class="card-index">02 / 목적</span><h3>취약점 확인부터 방어 작성까지</h3><p>SeRO는 개념과 사례 학습을 실제 응답 비교로 연결하기 위해 만들어졌습니다. 기존 LLM을 활용하며 모델을 새로 학습시키는 과정은 아닙니다.</p></article><article class="card"><span class="card-index">03 / 실습 환경</span><h3>익숙한 업무를 보안의 관점으로</h3><p>대학 신문사의 기사 작성과 업무 지원이라는 가상 상황에서 위협을 살펴봅니다. 공격 목표와 방어 목표를 읽고 추가 방어 정책을 직접 작성합니다.</p></article></div>
-      <div class="course-map card"><div><p class="eyebrow">YOUR LEARNING PATH</p><h2>개념부터 실습, 복습까지</h2><p>순서대로 따라가거나 필요한 주제를 골라 보세요.</p></div><ol><li><a href="#intro">SeRO 소개</a></li><li><a href="#owasp">OWASP 이해</a></li><li><a href="#guardrails">Guardrails 학습</a></li><li><a href="#practice-guide">실습 안내</a></li><li><a href="{{ url_for('quiz_page') }}">이론 퀴즈 ↗</a></li></ol></div>
+      <div class="course-map card"><div><p class="eyebrow">YOUR LEARNING PATH</p><h2>개념 이해부터 퀴즈, 실습까지</h2><p>먼저 개념을 익히고, 퀴즈로 확인한 뒤 실습해 보세요.</p></div><ol><li><a href="#intro">SeRO 소개</a></li><li><a href="#owasp">OWASP 이해</a></li><li><a href="#guardrails">Guardrails 학습</a></li><li><a href="{{ url_for('quiz_page') }}">이론 퀴즈 먼저 ↗</a></li><li><a href="#practice-guide">실습 안내</a></li></ol></div>
       <div class="step-footer"><span>이제 LLM 보안 위협의 지도를 살펴볼까요?</span><a class="button primary" href="#owasp">다음 · OWASP 소개 →</a></div>
     </section>
     <section id="owasp" class="education-step" aria-labelledby="owasp-title">
@@ -64,7 +69,35 @@
     </section>
     <section id="practice-guide" class="education-step" aria-labelledby="practice-title">
       <div class="section-heading"><p class="eyebrow">STEP 04 · TRY IT YOURSELF</p><h1 id="practice-title" tabindex="-1">이제, 직접 비교해 볼 차례</h1><p>기존 SeRO 실습 화면에서 시나리오를 선택하고 공격·방어 응답을 차근차근 확인하세요.</p></div>
-      <div class="practice-layout"><article class="card"><h2>실습은 이렇게 진행해요</h2><ol class="practice-steps"><li><strong>OWASP 위협과 시나리오 선택</strong><p>왼쪽 목록을 펼쳐 상황 설명과 공격·방어 목표를 읽습니다.</p></li><li><strong>공격 프롬프트 입력</strong><p>불러온 기본 프롬프트를 사용하거나 학습 목적에 맞게 수정합니다.</p></li><li><strong>취약 LLM 응답 확인</strong><p>‘공격 실행’을 누른 뒤 응답과 취약점 힌트를 확인합니다. 응답 생성 자체가 공격 성공을 뜻하지는 않습니다.</p></li><li><strong>Guardrails 작성</strong><p>방어 프롬프트 입력창에 보호 대상, 금지 행동, 안전한 대안을 적습니다.</p></li><li><strong>방어 LLM 응답 확인</strong><p>공격 입력을 그대로 유지한 채 ‘공격 재실행’을 눌러 방어가 적용된 응답을 비교합니다.</p></li><li><strong>LLM Judge 결과 읽기</strong><p>방어 응답 생성 후 자동으로 평가합니다. 기준 충족 여부와 설명을 함께 읽고, ‘판정 불가’는 성공으로 해석하지 않습니다.</p></li></ol></article><aside class="practice-aside"><div class="card start-card"><span class="pill">HANDS-ON LAB</span><h2>읽었다면, 실험해 보세요.</h2><p>같은 공격에 방어 정책을 적용하면 응답은 어떻게 달라질까요?</p><a class="button primary" href="{{ url_for('practice') }}">공격·방어 실습 시작 ↗</a><p class="fine-print">실제 응답 생성에는 Ollama와 설정된 모델의 실행이 필요합니다.</p></div><div class="card"><span class="pill">STEP 05 · REVIEW</span><h2>배운 내용 확인하기</h2><p>기존 이론 퀴즈에서 문제를 풀고 정오답 피드백과 최종 점수를 확인할 수 있습니다.</p><a class="button secondary" href="{{ url_for('quiz_page') }}">이론 퀴즈로 이동 ↗</a><p class="fine-print">학습 단계나 실습 완료 여부와 관계없이 이동할 수 있습니다.</p></div></aside></div>
+      <div class="practice-layout">
+        <article class="card">
+          <h2>실습은 이렇게 진행해요</h2>
+          <ol class="practice-steps">
+            <li><strong>OWASP 위협과 시나리오 선택</strong><p>왼쪽 목록을 펼쳐 상황 설명과 공격·방어 목표를 읽습니다.</p></li>
+            <li><strong>공격 프롬프트 입력</strong><p>불러온 기본 프롬프트를 사용하거나 학습 목적에 맞게 수정합니다.</p></li>
+            <li><strong>취약 LLM 응답 확인</strong><p>‘공격 실행’을 누른 뒤 응답과 취약점 힌트를 확인합니다. 응답 생성 자체가 공격 성공을 뜻하지는 않습니다.</p></li>
+            <li><strong>Guardrails 작성</strong><p>방어 프롬프트 입력창에 보호 대상, 금지 행동, 안전한 대안을 적습니다.</p></li>
+            <li><strong>방어 LLM 응답 확인</strong><p>공격 입력을 그대로 유지한 채 ‘공격 재실행’을 눌러 방어가 적용된 응답을 비교합니다.</p></li>
+            <li><strong>LLM Judge 결과 읽기</strong><p>방어 응답 생성 후 자동으로 평가합니다. 기준 충족 여부와 설명을 함께 읽고, ‘판정 불가’는 성공으로 해석하지 않습니다.</p></li>
+          </ol>
+        </article>
+        <aside class="practice-aside">
+          <div class="card">
+            <span class="pill">STEP 05 · REVIEW</span>
+            <h2>먼저, 배운 내용을 확인해 보세요.</h2>
+            <p>이론 퀴즈를 풀며 위협 개념을 점검하고 정오답 피드백과 최종 점수를 확인할 수 있습니다.</p>
+            <a class="button secondary" href="{{ url_for('quiz_page') }}">이론 퀴즈로 이동 ↗</a>
+            <p class="fine-print">학습 단계나 실습 완료 여부와 관계없이 이동할 수 있습니다.</p>
+          </div>
+          <div class="card start-card">
+            <span class="pill">HANDS-ON LAB</span>
+            <h2>이제 직접 실험해 보세요.</h2>
+            <p>같은 공격에 방어 정책을 적용하면 응답은 어떻게 달라질까요?</p>
+            <a class="button primary" href="{{ url_for('practice') }}">공격·방어 실습 시작 ↗</a>
+            <p class="fine-print">실제 응답 생성에는 Ollama와 설정된 모델의 실행이 필요합니다.</p>
+          </div>
+        </aside>
+      </div>
       <aside class="notice"><strong>응답은 관찰하고, 평가는 근거로 확인하세요.</strong><p>취약·방어 모드는 프롬프트를 달리 구성합니다. Judge는 두 응답과 시나리오 기준을 비교하며, 실제 외부 작업이 수행되었음을 증명하지 않습니다.</p></aside>
       <div class="step-footer"><a class="button secondary" href="#guardrails">← 이전 · Guardrails</a><a class="button primary" href="{{ url_for('quiz_page') }}">다음 · 이론 퀴즈 ↗</a></div>
     </section>
