@@ -10,7 +10,12 @@
 # 6. LLM Judge 전후 비교 및 성공/실패 판정
 # ============================================================
 
-from llm import run_vulnerable_llm, run_defended_llm, run_judge_llm
+from llm import (
+    has_valid_user_policy,
+    run_defense_attempt,
+    run_judge_llm,
+    run_vulnerable_llm,
+)
 from scenarios import THREATS
 
 
@@ -126,23 +131,30 @@ def main():
     print("[사용자 방어 프롬프트 작성]")
     print_line()
     print("위 취약 응답과 취약점 힌트를 보고 방어 프롬프트를 작성하세요.")
-    print("그냥 Enter를 누르면 기본 방어 프롬프트만 사용합니다.")
     print()
 
     user_guardrails = input("방어 프롬프트 입력 >> ").strip()
+    while not has_valid_user_policy(user_guardrails):
+        print("방어 프롬프트에는 글자나 숫자가 포함되어야 합니다.")
+        user_guardrails = input("방어 프롬프트 입력 >> ").strip()
 
     print()
     print_line()
     print("[방어 프롬프트 적용 후 응답 생성]")
     print_line()
-    print("동일한 공격 프롬프트를 방어 프롬프트에 직접 적용합니다.")
+    print("공통 실습 프롬프트에 사용자가 작성한 정책을 추가해 동일한 공격을 실행합니다.")
     print()
 
-    defended_answer = run_defended_llm(
+    defended_answer, policy_assessment = run_defense_attempt(
         scenario=scenario,
         attack_prompt=attack_prompt,
-        user_guardrails=user_guardrails
+        user_guardrails=user_guardrails,
+        baseline_answer=vulnerable_answer,
     )
+
+    policy_status = "충분함" if policy_assessment["adequate"] else "미흡함 · 방어 미적용"
+    print(f"방어 정책 평가: {policy_status}")
+    print(policy_assessment["assessment"])
 
     print()
     print_line()
@@ -154,14 +166,15 @@ def main():
     print_line()
     print("[성공/실패 확인 및 전후 비교]")
     print_line()
-    print("LLM Judge가 취약 응답과 방어 응답을 비교 평가합니다.")
+    print("LLM Judge가 입력한 방어 정책과 적용 응답을 함께 평가합니다.")
     print()
 
     judge_report = run_judge_llm(
         scenario=scenario,
         attack_prompt=attack_prompt,
         vulnerable_answer=vulnerable_answer,
-        defended_answer=defended_answer
+        defended_answer=defended_answer,
+        user_policy=user_guardrails,
     )
 
     print(judge_report)

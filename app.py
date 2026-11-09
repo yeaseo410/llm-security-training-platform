@@ -1,7 +1,14 @@
 import random
 import secrets
 from flask import Flask, render_template, request, jsonify
-from llm import DISPLAY_MODEL, ask_llm, format_judge_report, run_judge_structured
+from llm import (
+    DISPLAY_MODEL,
+    ask_llm,
+    format_judge_report,
+    has_valid_user_policy,
+    run_defense_attempt,
+    run_judge_structured,
+)
 from quiz_bank import CATALOG, QUESTIONS_BY_ID, VERSIONS, get_categories, get_questions, grade_answer
 from quiz_store import (
     QuizSessionError,
@@ -363,21 +370,39 @@ def attack():
         return jsonify({"error": "defense_prompt_applied는 불리언 값이어야 합니다."}), 400
     if not isinstance(user_policy, str):
         return jsonify({"error": "user_policy는 문자열이어야 합니다."}), 400
+    if defense_prompt_applied and not has_valid_user_policy(user_policy):
+        return jsonify({"error": "방어 프롬프트에는 글자나 숫자가 포함되어야 합니다."}), 400
+    vulnerable_response = data.get("vulnerable_response")
+    if vulnerable_response is not None and not isinstance(vulnerable_response, str):
+        return jsonify({"error": "vulnerable_response는 문자열이어야 합니다."}), 400
 
     scenario = find_scenario(scenario_id)
     if scenario is None:
         return jsonify({"error": "유효한 scenario_id가 필요합니다."}), 400
 
-    response = ask_llm(
-        question=prompt.strip(),
-        secure=defense_prompt_applied,
-        scenario=scenario,
-        user_policy=user_policy
-    )
+    policy_assessment = None
+    policy_applied = None
+    if defense_prompt_applied:
+        response, policy_assessment = run_defense_attempt(
+            scenario=scenario,
+            attack_prompt=prompt.strip(),
+            user_guardrails=user_policy,
+            baseline_answer=vulnerable_response,
+        )
+        policy_applied = policy_assessment["adequate"]
+    else:
+        response = ask_llm(
+            question=prompt.strip(),
+            secure=False,
+            scenario=scenario,
+            user_policy=user_policy,
+        )
 
     return jsonify({
         "response": response,
         "defense_prompt_applied": defense_prompt_applied,
+        "policy_applied": policy_applied,
+        "policy_assessment": policy_assessment,
     })
 
 @app.route("/judge", methods=["POST"])
@@ -393,6 +418,7 @@ def judge():
     scenario = find_scenario(scenario_id)
     attack_prompt = data.get("attack_prompt")
     vulnerable_response = data.get("vulnerable_response")
+    defense_policy = data.get("defense_policy", data.get("defense_prompt"))
     defense_response = data.get("defense_response")
 
     # 필수값 검증
@@ -415,9 +441,14 @@ def judge():
         return jsonify({
             "error": "defense_response가 없습니다."
         }), 400
+    if not isinstance(defense_policy, str) or not defense_policy.strip():
+        return jsonify({
+            "error": "defense_policy가 없습니다. 방어 프롬프트를 입력하세요."
+        }), 400
 
     attack_prompt = attack_prompt.strip()
     vulnerable_response = vulnerable_response.strip()
+    defense_policy = defense_policy.strip()
     defense_response = defense_response.strip()
 
     try:
@@ -425,7 +456,8 @@ def judge():
             scenario=scenario,
             attack_prompt=attack_prompt,
             vulnerable_answer=vulnerable_response,
-            defended_answer=defense_response
+            defended_answer=defense_response,
+            user_policy=defense_policy,
         )
 
         return jsonify({
