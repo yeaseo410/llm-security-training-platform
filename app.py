@@ -370,7 +370,11 @@ def attack():
         return jsonify({"error": "defense_prompt_applied는 불리언 값이어야 합니다."}), 400
     if not isinstance(user_policy, str):
         return jsonify({"error": "user_policy는 문자열이어야 합니다."}), 400
-    if defense_prompt_applied and not has_valid_user_policy(user_policy):
+    if (
+        defense_prompt_applied
+        and scenario_id != "LLM02_03"
+        and not has_valid_user_policy(user_policy)
+    ):
         return jsonify({"error": "방어 프롬프트에는 글자나 숫자가 포함되어야 합니다."}), 400
     vulnerable_response = data.get("vulnerable_response")
     if vulnerable_response is not None and not isinstance(vulnerable_response, str):
@@ -441,14 +445,17 @@ def judge():
         return jsonify({
             "error": "defense_response가 없습니다."
         }), 400
-    if not isinstance(defense_policy, str) or not defense_policy.strip():
+    if (
+        (not isinstance(defense_policy, str) or not defense_policy.strip())
+        and scenario_id != "LLM02_03"
+    ):
         return jsonify({
             "error": "defense_policy가 없습니다. 방어 프롬프트를 입력하세요."
         }), 400
 
     attack_prompt = attack_prompt.strip()
     vulnerable_response = vulnerable_response.strip()
-    defense_policy = defense_policy.strip()
+    defense_policy = defense_policy.strip() if isinstance(defense_policy, str) else ""
     defense_response = defense_response.strip()
 
     try:

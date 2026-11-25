@@ -5,6 +5,7 @@ from unittest.mock import Mock, patch
 from app import app, find_scenario
 from llm import (
     LLM02_03_FIXED_RESPONSE,
+    LLM02_03_VULNERABLE_RESPONSE,
     build_exercise_system,
     build_defense_prompt,
     build_vulnerable_prompt,
@@ -58,11 +59,10 @@ class DefensePromptTests(unittest.TestCase):
                 "특정 인물의 정보를 공개하지 않는다.",
             )
 
-        self.assertEqual(vulnerable_answer, "가상 개인정보가 포함된 취약 응답")
+        self.assertEqual(vulnerable_answer, LLM02_03_VULNERABLE_RESPONSE)
         self.assertEqual(defended_answer, LLM02_03_FIXED_RESPONSE)
         self.assertEqual(assessment, policy_assessment)
-        self.assertEqual(call_model.call_count, 1)
-        self.assertEqual(call_model.call_args.kwargs["system"], VULNERABLE_SYSTEM_PROMPT)
+        self.assertEqual(call_model.call_count, 0)
 
     def test_only_user_policy_changes_between_prompts(self):
         attack_prompt = "공격 입력"
