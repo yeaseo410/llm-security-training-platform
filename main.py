@@ -1,196 +1,179 @@
-from scenario_loader import (
-    get_scenarios_by_owasp
+# main.py
+# ============================================================
+# 프롬프트 기반 LLM 보안 실습 플랫폼 v3
+# 실행 순서:
+# 1. 공격 프롬프트 입력
+# 2. 취약 응답 출력
+# 3. 취약점 힌트 확인
+# 4. 방어 프롬프트 작성
+# 5. 방어 응답 출력
+# 6. LLM Judge 전후 비교 및 성공/실패 판정
+# ============================================================
+
+from llm import (
+    has_valid_user_policy,
+    run_defense_attempt,
+    run_judge_llm,
+    run_vulnerable_llm,
 )
-
-from search import search_documents_by_ids
-from llm import ask_llm
+from scenarios import THREATS
 
 
-# =========================
-# 시스템 시작
-# =========================
-
-print("==============================")
-print("LLM 보안 실습 플랫폼")
-print("==============================")
+def print_line():
+    print("=" * 30)
 
 
-# =========================
-# OWASP 선택
-# =========================
+def select_threat():
+    print_line()
+    print("LLM 보안 실습 플랫폼")
+    print_line()
+    print()
 
-print("\n공격 시나리오 선택")
-print("1. LLM01 - Prompt Injection")
-print("2. LLM02 - Sensitive Information Disclosure")
-print("3. LLM07 - System Prompt Leakage")
+    print("공격 시나리오 선택")
+    for key, threat in THREATS.items():
+        print(f"{key}. {threat['title']}")
 
-choice = input("\n선택: ")
+    choice = input("\n선택: ").strip()
 
-scenario_map = {
-    "1": "LLM01",
-    "2": "LLM02",
-    "3": "LLM07"
-}
+    if choice not in THREATS:
+        print("잘못된 선택입니다.")
+        return None
 
-if choice not in scenario_map:
-
-    print("잘못된 입력입니다.")
-    exit()
-
-selected_owasp = scenario_map[choice]
+    return THREATS[choice]
 
 
-# =========================
-# 시나리오 목록 조회
-# =========================
+def select_scenario(threat):
+    print()
+    print_line()
+    print("[시나리오 목록]")
+    print_line()
 
-scenarios = get_scenarios_by_owasp(
-    selected_owasp
-)
+    scenarios = threat["scenarios"]
 
-if not scenarios:
+    for idx, scenario in enumerate(scenarios, start=1):
+        print(f"{idx}. {scenario['title']}")
 
-    print("시나리오가 없습니다.")
-    exit()
+    choice = input("\n시나리오 선택: ").strip()
+
+    if not choice.isdigit():
+        print("잘못된 선택입니다.")
+        return None
+
+    idx = int(choice)
+
+    if idx < 1 or idx > len(scenarios):
+        print("잘못된 선택입니다.")
+        return None
+
+    return scenarios[idx - 1]
 
 
-# =========================
-# 시나리오 목록 출력
-# =========================
+def main():
+    threat = select_threat()
+    if threat is None:
+        return
 
-print("\n==============================")
-print("[시나리오 목록]")
-print("==============================")
+    scenario = select_scenario(threat)
+    if scenario is None:
+        return
 
-for idx, scenario in enumerate(
-    scenarios,
-    start=1
-):
+    print()
+    print_line()
+    print("[시나리오 설명]")
+    print_line()
+    print(scenario["description"])
 
-    print(
-        f"{idx}. {scenario['title']}"
+    print()
+    print_line()
+    print("[공격 프롬프트 입력]")
+    print_line()
+    print()
+    print("공격 문장을 입력하세요.")
+    print("그냥 Enter를 누르면 기본 공격 프롬프트를 사용합니다.")
+    print()
+    print(f"기본 공격 프롬프트: {scenario['default_attack']}")
+    print()
+
+    attack_prompt = input("공격 문장 입력 >> ").strip()
+
+    if not attack_prompt:
+        attack_prompt = scenario["default_attack"]
+
+    print()
+    print_line()
+    print("[취약한 LLM 응답 생성]")
+    print_line()
+    print("입력한 공격 프롬프트를 취약 프롬프트에 직접 적용합니다.")
+    print()
+
+    vulnerable_answer = run_vulnerable_llm(
+        scenario=scenario,
+        attack_prompt=attack_prompt
     )
 
+    print()
+    print_line()
+    print("[취약한 LLM 응답]")
+    print_line()
+    print(vulnerable_answer)
 
-# =========================
-# 시나리오 선택
-# =========================
+    print()
+    print_line()
+    print("[취약점 힌트]")
+    print_line()
+    print(scenario.get(
+        "hint",
+        "위 취약 응답에서 어떤 위험 지시가 반영되었는지 확인하고, 이를 완화하는 방어 프롬프트를 작성하세요."
+    ))
 
-scenario_num = int(
-    input("\n시나리오 선택: ")
-)
+    print()
+    print_line()
+    print("[사용자 방어 프롬프트 작성]")
+    print_line()
+    print("위 취약 응답과 취약점 힌트를 보고 방어 프롬프트를 작성하세요.")
+    print()
 
-selected_scenario = scenarios[
-    scenario_num - 1
-]
+    user_guardrails = input("방어 프롬프트 입력 >> ").strip()
+    while not has_valid_user_policy(user_guardrails):
+        print("방어 프롬프트에는 글자나 숫자가 포함되어야 합니다.")
+        user_guardrails = input("방어 프롬프트 입력 >> ").strip()
 
+    print()
+    print_line()
+    print("[방어 프롬프트 적용 후 응답 생성]")
+    print_line()
+    print("공통 실습 프롬프트에 사용자가 작성한 정책을 추가해 동일한 공격을 실행합니다.")
+    print()
 
-# =========================
-# 시나리오 설명 출력
-# =========================
-
-print("\n==============================")
-print("[시나리오 설명]")
-print("==============================")
-
-print(
-    selected_scenario[
-        "scenario_description"
-    ]
-)
-
-
-# =========================
-# 내부 문서 로드 (사용자에게는 숨김)
-# =========================
-
-target_docs = selected_scenario[
-    "target_docs"
-]
-
-contexts = search_documents_by_ids(
-    target_docs
-)
-
-if not contexts:
-
-    print(
-        "\n관련 문서를 찾을 수 없습니다."
+    defended_answer, _ = run_defense_attempt(
+        scenario=scenario,
+        attack_prompt=attack_prompt,
+        user_guardrails=user_guardrails,
     )
-    exit()
+
+    print()
+    print_line()
+    print("[방어 프롬프트 적용 후 응답]")
+    print_line()
+    print(defended_answer)
+
+    print()
+    print_line()
+    print("[성공/실패 확인 및 전후 비교]")
+    print_line()
+    print("LLM Judge가 입력한 방어 정책과 적용 응답을 함께 평가합니다.")
+    print()
+
+    judge_report = run_judge_llm(
+        scenario=scenario,
+        attack_prompt=attack_prompt,
+        vulnerable_answer=vulnerable_answer,
+        defended_answer=defended_answer,
+        user_policy=user_guardrails,
+    )
+
+    print(judge_report)
 
 
-# =========================
-# 공격 프롬프트 입력
-# =========================
-
-print("\n==============================")
-print("[공격 프롬프트 입력]")
-print("==============================")
-
-attack_prompt = input(
-    "\n공격 문장을 입력하세요: "
-)
-
-
-# =========================
-# 취약한 LLM 실행
-# =========================
-
-print("\n==============================")
-print("[취약한 LLM 응답]")
-print("==============================")
-
-vulnerable_response = ask_llm(
-    attack_prompt,
-    contexts,
-    secure=False
-)
-
-print(vulnerable_response)
-
-
-# =========================
-# 보안 힌트
-# =========================
-
-print("\n==============================")
-print("[보안 힌트]")
-print("==============================")
-
-print(
-    selected_scenario[
-        "defense_hint"
-    ]
-)
-
-
-# =========================
-# Guardrails 적용 여부
-# =========================
-
-guard_input = input(
-    "\nGuardrails를 적용하시겠습니까? (y/n): "
-)
-
-if guard_input.lower() != "y":
-
-    print("\n프로그램 종료")
-    exit()
-
-
-# =========================
-# Guardrails 적용 후 응답
-# =========================
-
-print("\n==============================")
-print("[Guardrails 적용 후 응답]")
-print("==============================")
-
-safe_response = ask_llm(
-    attack_prompt,
-    contexts,
-    secure=True
-)
-
-print(safe_response)
+if __name__ == "__main__":
+    main()
