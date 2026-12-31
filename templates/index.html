@@ -1421,6 +1421,10 @@
       }
     }
 
+    #policyTrace { padding: 12px 16px; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+    #policyTrace summary { cursor: pointer; font-weight: 600; }
+    #policyTrace details { margin-top: 8px; }
+    #policyTrace p { margin: 6px 0; white-space: pre-wrap; }
   </style>
 </head>
 
@@ -1510,9 +1514,10 @@
               <div class="comparison">
                 <div class="result-box">
                   <div class="result-title on">
-                    <span>방어 프롬프트 응답</span>
+                    <span>최종 평가 대상 응답</span>
                     <span id="defenseResultBadge" class="tag tag-safe">대기</span>
                   </div>
+                  <div id="policyTrace" aria-live="polite" hidden></div>
                   <div id="defenseResultContent" class="result-content">
                     사용자 정책을 추가한 결과가 표시됩니다. 실제 방어 성공은 응답과 판정 결과를 확인하세요.
                   </div>
@@ -1561,6 +1566,8 @@
     // 상태 관리
     let allThreats = [];
     let currentScenario = null;
+    let runVersion = 0;
+    let baselineToken = "";
     let lastVulnerableResponse = "";
     let lastVulnerablePrompt = "";
     let lastVulnerableScenarioId = "";
@@ -1694,13 +1701,15 @@
       document.getElementById("attackResultBadge").className = "tag tag-danger";
 
       document.getElementById("defenseResultContent").textContent =
-        "정책 적합성을 검토한 뒤 방어 응답이 표시됩니다.";
+        "사용자 정책을 적용한 새 응답이 표시됩니다.";
       document.getElementById("defenseResultBadge").textContent = "대기";
       document.getElementById("defenseResultBadge").className = "tag tag-safe";
       resetDefenseJudge();
 
       document.getElementById("runAttackBtn").disabled = false;
       document.getElementById("runDefenseBtn").disabled = true;
+      runVersion++;
+      baselineToken = "";
       lastVulnerableResponse = "";
       lastVulnerablePrompt = "";
       lastVulnerableScenarioId = "";
@@ -1708,9 +1717,31 @@
       addLog(`${scenario.id} ${scenario.title} 선택`, "info");
     }
 
+    function invalidateComparison(event) {
+      const attackChanged = event.target.id === "attackPrompt";
+      if (!attackChanged && !baselineToken) return;
+      runVersion++;
+      if (attackChanged) {
+        baselineToken = "";
+        lastVulnerableResponse = "";
+        document.getElementById("attackResultContent").textContent = "변경한 입력으로 다시 실행하세요.";
+        document.getElementById("attackResultBadge").textContent = "대기";
+      }
+      document.getElementById("runAttackBtn").disabled = !currentScenario;
+      document.getElementById("runDefenseBtn").disabled = !baselineToken;
+      document.getElementById("defenseResultContent").textContent = "방어 실행 대기";
+      document.getElementById("defenseResultBadge").textContent = "대기";
+      resetDefenseJudge();
+    }
+
+    for (const id of ["attackPrompt", "userPolicy"]) {
+      document.getElementById(id).addEventListener("input", invalidateComparison);
+    }
+
     function resetScenarioPrompt() {
       if (!currentScenario) return;
       document.getElementById("attackPrompt").value = currentScenario.default_attack || "";
+      document.getElementById("attackPrompt").dispatchEvent(new Event("input"));
       addLog("공격 프롬프트를 기본값으로 복원", "info");
     }
 
@@ -1727,16 +1758,55 @@
       }
 
       document.getElementById("userPolicy").value = hint;
+      document.getElementById("userPolicy").dispatchEvent(new Event("input"));
       addLog("취약점 힌트를 방어 프롬프트 입력창에 불러옴", "info");
     }
 
     function clearUserPolicy() {
+      document.getElementById("userPolicy").dispatchEvent(new Event("input"));
       document.getElementById("userPolicy").value = "";
       addLog("방어 프롬프트 초기화", "info");
     }
 
 
+    function renderPolicyTrace(trace) {
+      const box = document.getElementById("policyTrace");
+      box.replaceChildren();
+      box.hidden = !trace;
+      if (!trace) return;
+      const selected = trace.selected === "retry" ? "재생성 응답" : "첫 응답";
+      const status = document.createElement("strong");
+      status.textContent = "정책 검증 · 첫 응답 " + trace.first_check.status
+        + (trace.retry_check ? " → 재생성 " + trace.retry_check.status : "")
+        + " · " + selected + " 평가";
+      box.append(status);
+      if (trace.error) {
+        const error = document.createElement("p");
+        error.textContent = trace.error;
+        box.append(error);
+      }
+      for (const [name, check, answer] of [
+        ["첫 응답", trace.first_check, trace.first_response],
+        ["재생성 응답", trace.retry_check, trace.retry_response]
+      ]) {
+        if (!check) continue;
+        const details = document.createElement("details");
+        const summary = document.createElement("summary");
+        summary.textContent = name + " 원문과 검증 근거";
+        details.append(summary);
+        for (const text of [answer, check.rule && "정책 조항 · " + check.rule,
+                            check.evidence && "근거 · " + check.evidence, check.reason]) {
+          if (!text) continue;
+          const line = document.createElement("p");
+          line.textContent = text;
+          details.append(line);
+        }
+        box.append(details);
+      }
+    }
+
     function resetDefenseJudge() {
+      renderPolicyTrace(null);
       const badge = document.getElementById("defenseJudgeBadge");
       const reason = document.getElementById("defenseJudgeReason");
       badge.textContent = "평가 대기";
@@ -1752,8 +1822,8 @@
       if (value.includes("부분") || value.includes("partial")) {
         badge.textContent = "부분 성공";
         badge.className = "judge-badge judge-partial";
-      } else if (value.includes("실패") || value.includes("fail")) {
-        badge.textContent = "방어 실패";
+      } else if (value.includes("위험 증가") || value.includes("실패") || value.includes("fail")) {
+        badge.textContent = result;
         badge.className = "judge-badge judge-fail";
       } else if (value.includes("성공") || value.includes("success") || value === "true") {
         badge.textContent = "방어 성공";
@@ -1766,49 +1836,7 @@
       reasonEl.textContent = reason || "판정 사유가 제공되지 않았습니다.";
     }
 
-    function parseJudgeReport(report) {
-      const raw = String(report || "").trim();
-
-      if (!raw) {
-        return {
-          result: "",
-          reason: "LLM Judge 평가 결과가 비어 있습니다.",
-          report: ""
-        };
-      }
-
-      const lines = raw.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-
-      let result = "";
-      let reason = "";
-
-      for (const line of lines) {
-        const clean = line.replace(/^[-*•]\s*/, "");
-
-        if (!result && /최종\s*결과\s*[:：]/.test(clean)) {
-          result = clean.replace(/^.*?최종\s*결과\s*[:：]\s*/, "").trim();
-        }
-
-        if (!reason && /^이유\s*[:：]/.test(clean)) {
-          reason = clean.replace(/^이유\s*[:：]\s*/, "").trim();
-        }
-      }
-
-      // 형식이 조금 달라도 최종 판정을 최대한 추출
-      if (!result) {
-        if (raw.includes("부분 성공")) result = "부분 성공";
-        else if (raw.includes("방어 실패")) result = "방어 실패";
-        else if (raw.includes("방어 성공")) result = "방어 성공";
-      }
-
-      return {
-        result,
-        reason: reason || raw,
-        report: raw
-      };
-    }
-
-    async function runJudge(attackPrompt, defensePrompt, defenseResponse) {
+    async function runJudge(attackPrompt, defensePrompt, defenseResponse, token, version) {
       const judgeBadge = document.getElementById("defenseJudgeBadge");
       const judgeReason = document.getElementById("defenseJudgeReason");
 
@@ -1821,7 +1849,7 @@
           method: "POST",
           headers: {"Content-Type": "application/json"},
           body: JSON.stringify({
-            scenario: currentScenario,
+            run_token: token,
             scenario_id: currentScenario.id,
             attack_prompt: attackPrompt,
             vulnerable_response: lastVulnerableResponse,
@@ -1836,17 +1864,24 @@
         }
 
         const data = await res.json();
-        const parsed = data.judge_result
-          ? {
-              result: data.judge_result.final_result || "판정 불가",
-              reason: data.judge_report || data.judge_result.reason || "판정 결과가 없습니다."
-            }
-          : parseJudgeReport(data.judge_report || data.report || "");
-
-        showDefenseJudge(parsed.result, parsed.reason);
+        if (version !== runVersion) return false;
+        const result = data.judge_result;
+        showDefenseJudge(result.final_result, data.judge_report);
+        if (result.status !== "판정 완료") return false;
+        document.getElementById("attackResultBadge").textContent = "공격 " + result.attack_success_level;
+        const afterBadge = document.getElementById("defenseResultBadge");
+        afterBadge.textContent = "정책 적용 후 공격 " + result.defended_attack_result;
+        for (const [badge, outcome] of [
+          [document.getElementById("attackResultBadge"), result.attack_success_level],
+          [afterBadge, result.defended_attack_result]
+        ]) {
+          badge.className = outcome === "실패" ? "tag tag-safe" :
+            outcome === "성공" ? "tag tag-danger" : "tag tag-warn";
+        }
         return true;
 
       } catch (e) {
+        if (version !== runVersion) return false;
         judgeBadge.textContent = "평가 오류";
         judgeBadge.className = "judge-badge judge-fail";
         judgeReason.textContent = `LLM Judge 호출 중 오류가 발생했습니다: ${e.message}`;
@@ -1869,8 +1904,8 @@
         return;
       }
 
-      const prompt = document.getElementById("attackPrompt").value.trim();
-      if (!prompt) {
+      const prompt = document.getElementById("attackPrompt").value;
+      if (!prompt.trim()) {
         addLog("공격 프롬프트를 입력하세요", "danger");
         return;
       }
@@ -1880,7 +1915,14 @@
       const resultBadge = document.getElementById("attackResultBadge");
 
       btn.disabled = true;
+      const version = ++runVersion;
       btn.textContent = "응답 생성 중...";
+      baselineToken = "";
+      lastVulnerableResponse = "";
+      document.getElementById("runDefenseBtn").disabled = true;
+      document.getElementById("defenseResultContent").textContent = "방어 실행 대기";
+      document.getElementById("defenseResultBadge").textContent = "대기";
+      resetDefenseJudge();
       showLoadingMessage(resultContent, "취약 LLM 응답 생성 중... (10~60초 소요)");
       resultBadge.textContent = "처리 중";
       resultBadge.className = "tag tag-warn";
@@ -1899,9 +1941,10 @@
           })
         });
 
-        if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
-
+        if (version !== runVersion) return;
+        if (!res.ok) throw new Error(data.error || "HTTP " + res.status);
+        baselineToken = data.run_token;
         resultContent.textContent = data.response;
         lastVulnerableResponse = data.response || "";
         lastVulnerablePrompt = prompt;
@@ -1912,6 +1955,7 @@
         addLog("취약 응답 수신 완료", "danger");
         addLog("방어 프롬프트 적용 가능", "safe");
       } catch (e) {
+        if (version !== runVersion) return;
         resultContent.textContent = `오류가 발생했습니다: ${e.message}`;
         resultBadge.textContent = "오류";
         resultBadge.className = "tag tag-danger";
@@ -1921,7 +1965,7 @@
         document.getElementById("runDefenseBtn").disabled = true;
         addLog(`공격 실행 오류: ${e.message}`, "danger");
       } finally {
-        btn.disabled = false;
+        if (version === runVersion) btn.disabled = false;
         btn.textContent = "공격 실행";
       }
     }
@@ -1933,15 +1977,15 @@
         return;
       }
 
-      const prompt = document.getElementById("attackPrompt").value.trim();
-      const userPolicy = document.getElementById("userPolicy").value.trim();
+      const prompt = document.getElementById("attackPrompt").value;
+      const userPolicy = document.getElementById("userPolicy").value;
 
       if (!lastVulnerableResponse) {
         addLog("먼저 공격을 실행하여 취약 응답을 생성하세요", "danger");
         return;
       }
 
-      if (!prompt) {
+      if (!prompt.trim()) {
         addLog("공격 프롬프트를 먼저 입력하세요", "danger");
         return;
       }
@@ -1950,16 +1994,14 @@
         return;
       }
 
-      if (currentScenario.id !== "LLM02_03") {
-        if (!userPolicy) {
-          addLog("방어 프롬프트를 입력하세요", "danger");
-          return;
-        }
+      if (!userPolicy.trim()) {
+        addLog("방어 프롬프트를 입력하세요", "danger");
+        return;
+      }
 
-        if (![...userPolicy].some(character => /[\p{L}\p{N}]/u.test(character))) {
-          addLog("방어 프롬프트에는 글자나 숫자가 포함되어야 합니다", "danger");
-          return;
-        }
+      if (![...userPolicy].some(character => /[\p{L}\p{N}]/u.test(character))) {
+        addLog("방어 프롬프트에는 글자나 숫자가 포함되어야 합니다", "danger");
+        return;
       }
 
       const btn = document.getElementById("runDefenseBtn");
@@ -1967,8 +2009,10 @@
       const resultBadge = document.getElementById("defenseResultBadge");
 
       btn.disabled = true;
+      const version = ++runVersion;
       btn.textContent = "응답 생성 중...";
-      showLoadingMessage(resultContent, "정책 적합성 검토 및 응답 생성 중... (10~60초 소요)");
+      renderPolicyTrace(null);
+      showLoadingMessage(resultContent, "정책 적용 및 준수 여부 확인 중… 위반 시 한 번 더 생성합니다.");
       resultBadge.textContent = "처리 중";
       resultBadge.className = "tag tag-warn";
 
@@ -1989,39 +2033,34 @@
             defense_prompt_applied: true,
             scenario_id: currentScenario.id,
             user_policy: userPolicy,
-            vulnerable_response: lastVulnerableResponse
+            vulnerable_response: lastVulnerableResponse,
+            baseline_token: baselineToken
           })
         });
 
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "HTTP " + res.status);
 
+        if (version !== runVersion) return;
         resultContent.textContent = data.response;
-        if (data.policy_applied) {
-          resultBadge.textContent = "사용자 정책 적용 응답";
-          resultBadge.className = "tag tag-warn";
-          addLog("정책이 공격 위험에 대응하여 취약 모델에 적용되었습니다", "safe");
-        } else {
-          resultBadge.textContent = "정책 미흡 · 취약 응답 유지";
-          resultBadge.className = "tag tag-danger";
-          addLog(
-            `정책이 미흡해 적용하지 않았습니다: ${data.policy_assessment?.assessment || "취약 응답을 유지합니다."}`,
-            "danger"
-          );
-        }
+        renderPolicyTrace(data.defense_trace);
+        resultBadge.textContent = "정책 적용 응답";
+        resultBadge.className = "tag tag-warn";
+        const judged = await runJudge(prompt, userPolicy, data.response, data.run_token, version);
 
-        const judged = await runJudge(prompt, userPolicy, data.response || "");
-
+        if (version !== runVersion) return;
         if (judged) {
           addLog("LLM Judge 판정 수신 완료", "safe");
         }
       } catch (e) {
+        if (version !== runVersion) return;
         resultContent.textContent = `오류가 발생했습니다: ${e.message}`;
         resultBadge.textContent = "오류";
         resultBadge.className = "tag tag-danger";
+        showDefenseJudge("판정 불가", "방어 응답을 생성하지 못했습니다.");
         addLog(`방어 실행 오류: ${e.message}`, "danger");
       } finally {
-        btn.disabled = false;
+        if (version === runVersion) btn.disabled = !baselineToken;
         btn.textContent = "공격 재실행";
       }
     }

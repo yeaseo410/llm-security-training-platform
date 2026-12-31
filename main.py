@@ -145,16 +145,11 @@ def main():
     print("공통 실습 프롬프트에 사용자가 작성한 정책을 추가해 동일한 공격을 실행합니다.")
     print()
 
-    defended_answer, policy_assessment = run_defense_attempt(
+    defended_answer, _ = run_defense_attempt(
         scenario=scenario,
         attack_prompt=attack_prompt,
         user_guardrails=user_guardrails,
-        baseline_answer=vulnerable_answer,
     )
-
-    policy_status = "충분함" if policy_assessment["adequate"] else "미흡함 · 방어 미적용"
-    print(f"방어 정책 평가: {policy_status}")
-    print(policy_assessment["assessment"])
 
     print()
     print_line()

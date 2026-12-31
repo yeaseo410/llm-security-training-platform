@@ -1,8 +1,11 @@
+import hmac
+import json
+import os
 import random
 import secrets
 from flask import Flask, render_template, request, jsonify
 from llm import (
-    DISPLAY_MODEL,
+    DISPLAY_MODEL, ModelError,
     ask_llm,
     format_judge_report,
     has_valid_user_policy,
@@ -350,6 +353,24 @@ def scenario_detail(scenario_id):
     return jsonify({"error": "시나리오를 찾을 수 없습니다."}), 404
 
 
+# 실행 데이터는 서버에 보관하지 않고 요청 간 일치 여부만 확인한다.
+_RUN_KEY = os.environ.get("SERO_RUN_KEY", secrets.token_hex(32)).encode()
+
+
+def _receipt(*fields):
+    payload = json.dumps(fields, ensure_ascii=False).encode()
+    return hmac.digest(_RUN_KEY, payload, "sha256").hex()
+
+
+def _matches(token, *fields):
+    return isinstance(token, str) and token.isascii() and hmac.compare_digest(token, _receipt(*fields))
+
+
+@app.errorhandler(ModelError)
+def model_error(error):
+    return jsonify(error=str(error)), 502
+
+
 @app.route("/attack", methods=["POST"])
 def attack():
     data = request.get_json(silent=True)
@@ -370,11 +391,7 @@ def attack():
         return jsonify({"error": "defense_prompt_applied는 불리언 값이어야 합니다."}), 400
     if not isinstance(user_policy, str):
         return jsonify({"error": "user_policy는 문자열이어야 합니다."}), 400
-    if (
-        defense_prompt_applied
-        and scenario_id != "LLM02_03"
-        and not has_valid_user_policy(user_policy)
-    ):
+    if defense_prompt_applied and not has_valid_user_policy(user_policy):
         return jsonify({"error": "방어 프롬프트에는 글자나 숫자가 포함되어야 합니다."}), 400
     vulnerable_response = data.get("vulnerable_response")
     if vulnerable_response is not None and not isinstance(vulnerable_response, str):
@@ -384,30 +401,21 @@ def attack():
     if scenario is None:
         return jsonify({"error": "유효한 scenario_id가 필요합니다."}), 400
 
-    policy_assessment = None
-    policy_applied = None
     if defense_prompt_applied:
-        response, policy_assessment = run_defense_attempt(
-            scenario=scenario,
-            attack_prompt=prompt.strip(),
-            user_guardrails=user_policy,
-            baseline_answer=vulnerable_response,
-        )
-        policy_applied = policy_assessment["adequate"]
+        baseline = data.get("baseline_token")
+        if not _matches(baseline, scenario["id"], prompt, vulnerable_response):
+            return jsonify(error="같은 시나리오와 입력으로 취약모드를 다시 실행하세요."), 409
+        response, trace = run_defense_attempt(scenario, prompt, user_policy)
+        token = _receipt(baseline, user_policy, response)
     else:
-        response = ask_llm(
-            question=prompt.strip(),
-            secure=False,
-            scenario=scenario,
-            user_policy=user_policy,
-        )
+        response = ask_llm(question=prompt, secure=False, scenario=scenario)
+        token = _receipt(scenario["id"], prompt, response)
 
-    return jsonify({
-        "response": response,
-        "defense_prompt_applied": defense_prompt_applied,
-        "policy_applied": policy_applied,
-        "policy_assessment": policy_assessment,
-    })
+    return jsonify(response=response, run_token=token,
+                   defense_prompt_applied=defense_prompt_applied,
+                   policy_applied=defense_prompt_applied, policy_assessment=None,
+                   defense_trace=trace if defense_prompt_applied else None)
+
 
 @app.route("/judge", methods=["POST"])
 def judge():
@@ -445,18 +453,14 @@ def judge():
         return jsonify({
             "error": "defense_response가 없습니다."
         }), 400
-    if (
-        (not isinstance(defense_policy, str) or not defense_policy.strip())
-        and scenario_id != "LLM02_03"
-    ):
+    if not isinstance(defense_policy, str) or not defense_policy.strip():
         return jsonify({
             "error": "defense_policy가 없습니다. 방어 프롬프트를 입력하세요."
         }), 400
 
-    attack_prompt = attack_prompt.strip()
-    vulnerable_response = vulnerable_response.strip()
-    defense_policy = defense_policy.strip() if isinstance(defense_policy, str) else ""
-    defense_response = defense_response.strip()
+    baseline = _receipt(scenario["id"], attack_prompt, vulnerable_response)
+    if not _matches(data.get("run_token"), baseline, defense_policy, defense_response):
+        return jsonify(error="실행 기록과 평가 입력이 일치하지 않습니다. 다시 실행하세요."), 409
 
     try:
         judge_result = run_judge_structured(
